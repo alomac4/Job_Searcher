@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "name": "dashboard-lifecycle",
+      "role": "correctness",
+      "objective": "Read main.tsx and Inventory.tsx lifecycle and job rendering windows beyond introductions. Propose at most two grounded fixes/invariants for adding a profile-bound manual application preparation panel opened from job/report cards. No native host is installed. Navigation/profile switch/disconnect must invalidate late async results and selected contact reviews. No employer navigation or personal retrieval automatic. Quote exact current code and suggest reproducible browser regressions; do not claim tests executed.",
+      "files": ["apps/web/src/main.tsx", "apps/web/src/Inventory.tsx", "apps/web/src/ApplicationProfile.tsx"]
+    },
+    {
+      "name": "selected-contact-security",
+      "role": "security",
+      "objective": "Review application contact routes/store and field validators. Identify at most two concrete invariants for a new explicitly confirmed selected-fields read endpoint: exact expected revision, selected-only values, bounded unique allowlist, no all-fields fallback or raw encrypted data, existing local owner/same-origin auth unchanged. No clipboard or model inference automatically. Read middle/end code windows. Propose exact regressions; source review only.",
+      "files": ["apps/server/src/applications.ts", "packages/talent/src/application-profiles.ts", "packages/talent/src/application.ts", "tests/integration/application-profile.test.ts"]
+    },
+    {
+      "name": "manual-review-tests",
+      "role": "tests",
+      "objective": "Read browser contact regression windows and autofill session tests. Identify two essential browser tests for a manual contact preparation UI: default metadata-only loading, explicit selected-value disclosure review with expiring one-use clipboard confirmation, stale-revision refusal and profile/disconnect fencing. This is manual copy preparation, not native autofill or a privileged page bridge. Do not suggest exposing tokens/contacts to employer pages. Findings need exact quotes; no execution claims.",
+      "files": ["tests/integration/application-profile-dashboard.test.ts", "tests/unit/autofill-session.test.ts", "apps/web/src/ApplicationProfile.tsx"]
+    }
+  ]
+}

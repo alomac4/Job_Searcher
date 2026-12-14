@@ -1,0 +1,1702 @@
+{
+ "source": "US Census TIGERweb current layers",
+ "counties": [
+  {
+   "fips": "48121",
+   "name": "Denton",
+   "ring": "core"
+  },
+  {
+   "fips": "48181",
+   "name": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "fips": "48221",
+   "name": "Hood",
+   "ring": "outer"
+  },
+  {
+   "fips": "48397",
+   "name": "Rockwall",
+   "ring": "core"
+  },
+  {
+   "fips": "48251",
+   "name": "Johnson",
+   "ring": "core"
+  },
+  {
+   "fips": "48439",
+   "name": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "fips": "48349",
+   "name": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "fips": "48367",
+   "name": "Parker",
+   "ring": "core"
+  },
+  {
+   "fips": "48425",
+   "name": "Somervell",
+   "ring": "outer"
+  },
+  {
+   "fips": "48139",
+   "name": "Ellis",
+   "ring": "core"
+  },
+  {
+   "fips": "48497",
+   "name": "Wise",
+   "ring": "core"
+  },
+  {
+   "fips": "48231",
+   "name": "Hunt",
+   "ring": "core"
+  },
+  {
+   "fips": "48257",
+   "name": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "fips": "48113",
+   "name": "Dallas",
+   "ring": "core"
+  },
+  {
+   "fips": "48085",
+   "name": "Collin",
+   "ring": "core"
+  }
+ ],
+ "bbox": [
+  -98.0685,
+  31.7962,
+  -95.8587,
+  33.9595
+ ],
+ "places": [
+  {
+   "name": "Allen",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Anna",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Blue Ridge",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Celina",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Fairview",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Farmersville",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Frisco",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Josephine",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Lavon",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Lowry Crossing",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Lucas",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "McKinney",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Melissa",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Murphy",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Nevada",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "New Hope",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Parker",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Plano",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Princeton",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Prosper",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Seis Lagos",
+   "kind": "cdp",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "St. Paul",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Westminster",
+   "kind": "cdp",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Weston",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Wylie",
+   "kind": "city",
+   "county": "Collin",
+   "ring": "core"
+  },
+  {
+   "name": "Addison",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Balch Springs",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Bear Creek Ranch",
+   "kind": "cdp",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Carrollton",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Cedar Hill",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Cockrell Hill",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Coppell",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Dallas",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "DeSoto",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Duncanville",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Farmers Branch",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Garland",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Grand Prairie",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Highland Park",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Hutchins",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Irving",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Lancaster",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Mesquite",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Richardson",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Rowlett",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Sachse",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Seagoville",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Sunnyvale",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "University Park",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Wilmer",
+   "kind": "city",
+   "county": "Dallas",
+   "ring": "core"
+  },
+  {
+   "name": "Argyle",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Aubrey",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Bartonville",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Copper Canyon",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Corinth",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Corral City",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Cross Roads",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "DISH",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Denton",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Double Oak",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Flower Mound",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Hackberry",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Hebron",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Hickory Creek",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Highland Village",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Justin",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Krugerville",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Krum",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Lake Dallas",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Lakewood Village",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Lantana",
+   "kind": "cdp",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Lewisville",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Little Elm",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Northlake",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Oak Point",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Paloma Creek",
+   "kind": "cdp",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Paloma Creek South",
+   "kind": "cdp",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Pilot Point",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Ponder",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Providence Village",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Roanoke",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Sanger",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Savannah",
+   "kind": "cdp",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Shady Shores",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "The Colony",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Trophy Club",
+   "kind": "city",
+   "county": "Denton",
+   "ring": "core"
+  },
+  {
+   "name": "Alma",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Bardwell",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Bristol",
+   "kind": "cdp",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Ennis",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Ferris",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Garrett",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Glenn Heights",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Italy",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Maypearl",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Midlothian",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Milford",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Oak Leaf",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Ovilla",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Palmer",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Pecan Hill",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Red Oak",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Venus",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Waxahachie",
+   "kind": "city",
+   "county": "Ellis",
+   "ring": "core"
+  },
+  {
+   "name": "Caddo Mills",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Campbell",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Celeste",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Commerce",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Greenville",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Hawk Cove",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Lone Oak",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Neylandville",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Quinlan",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Union Valley",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "West Tawakoni",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Wolfe City",
+   "kind": "city",
+   "county": "Hunt",
+   "ring": "core"
+  },
+  {
+   "name": "Alvarado",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Briaroaks",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Burleson",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Cleburne",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Coyote Flats",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Cresson",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Cross Timber",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Godley",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Grandview",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Joshua",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Keene",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Rio Vista",
+   "kind": "city",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "The Homesteads",
+   "kind": "cdp",
+   "county": "Johnson",
+   "ring": "core"
+  },
+  {
+   "name": "Combine",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Cottonwood",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Crandall",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Elmo",
+   "kind": "cdp",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Forney",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Grays Prairie",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Heartland",
+   "kind": "cdp",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Kaufman",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Kemp",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Mabank",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Oak Grove",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Oak Ridge",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Poetry",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Post Oak Bend",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Rosser",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Scurry",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Talty",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Terrell",
+   "kind": "city",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Travis Ranch",
+   "kind": "cdp",
+   "county": "Kaufman",
+   "ring": "core"
+  },
+  {
+   "name": "Aledo",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Annetta",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Annetta North",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Annetta South",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Azle",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Briar",
+   "kind": "cdp",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Carter",
+   "kind": "cdp",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Cool",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Dennis",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Garner",
+   "kind": "cdp",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Horseshoe Bend",
+   "kind": "cdp",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Hudson Oaks",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Millsap",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Mineral Wells",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Peaster",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Reno",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Sanctuary",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Springtown",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Weatherford",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Western Lake",
+   "kind": "cdp",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Willow Park",
+   "kind": "city",
+   "county": "Parker",
+   "ring": "core"
+  },
+  {
+   "name": "Fate",
+   "kind": "city",
+   "county": "Rockwall",
+   "ring": "core"
+  },
+  {
+   "name": "Heath",
+   "kind": "city",
+   "county": "Rockwall",
+   "ring": "core"
+  },
+  {
+   "name": "McLendon-Chisholm",
+   "kind": "city",
+   "county": "Rockwall",
+   "ring": "core"
+  },
+  {
+   "name": "Mobile City",
+   "kind": "city",
+   "county": "Rockwall",
+   "ring": "core"
+  },
+  {
+   "name": "Rockwall",
+   "kind": "city",
+   "county": "Rockwall",
+   "ring": "core"
+  },
+  {
+   "name": "Royse City",
+   "kind": "city",
+   "county": "Rockwall",
+   "ring": "core"
+  },
+  {
+   "name": "Arlington",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Bedford",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Benbrook",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Blue Mound",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Colleyville",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Crowley",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Dalworthington Gardens",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Edgecliff Village",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Euless",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Everman",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Forest Hill",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Fort Worth",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Grapevine",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Haltom City",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Haslet",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Hurst",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Keller",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Kennedale",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Lake Worth",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Lakeside",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Mansfield",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "North Richland Hills",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Pantego",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Pecan Acres",
+   "kind": "cdp",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Pelican Bay",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Rendon",
+   "kind": "cdp",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Richland Hills",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "River Oaks",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Saginaw",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Sansom Park",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Southlake",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Watauga",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Westlake",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Westover Hills",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Westworth Village",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "White Settlement",
+   "kind": "city",
+   "county": "Tarrant",
+   "ring": "core"
+  },
+  {
+   "name": "Alvord",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Aurora",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Boyd",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Bridgeport",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Chico",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Decatur",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Lake Bridgeport",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "New Fairview",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Newark",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Paradise",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Rhome",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Runaway Bay",
+   "kind": "city",
+   "county": "Wise",
+   "ring": "core"
+  },
+  {
+   "name": "Bells",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Collinsville",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Denison",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Dorchester",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Gunter",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Howe",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Knollwood",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Pottsboro",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Preston",
+   "kind": "cdp",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Sadler",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Sherman",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Sherwood Shores",
+   "kind": "cdp",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Southmayd",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Tioga",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Tom Bean",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Van Alstyne",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Whitesboro",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Whitewright",
+   "kind": "city",
+   "county": "Grayson",
+   "ring": "outer"
+  },
+  {
+   "name": "Canyon Creek",
+   "kind": "cdp",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "DeCordova",
+   "kind": "city",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "Granbury",
+   "kind": "city",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "Lipan",
+   "kind": "city",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "Oak Trail Shores",
+   "kind": "cdp",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "Pecan Plantation",
+   "kind": "cdp",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "Stockton Bend",
+   "kind": "city",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "Tolar",
+   "kind": "city",
+   "county": "Hood",
+   "ring": "outer"
+  },
+  {
+   "name": "Angus",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Barry",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Blooming Grove",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Corsicana",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Dawson",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Emhouse",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Eureka",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Frost",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Goodlow",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Kerens",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Mildred",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Mustang",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Navarro",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Oak Valley",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Powell",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Retreat",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Rice",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Richland",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Streetman",
+   "kind": "city",
+   "county": "Navarro",
+   "ring": "outer"
+  },
+  {
+   "name": "Glen Rose",
+   "kind": "city",
+   "county": "Somervell",
+   "ring": "outer"
+  }
+ ]
+}

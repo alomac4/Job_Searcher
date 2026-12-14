@@ -1,0 +1,39 @@
+# Contact autofill page agent: implemented core, unfinished native host
+
+`C:\Work\Job_Monitor\packages\talent\src\autofill-page.ts` implements a browser-only DOM page agent. It is **not wired to employer navigation, the dashboard, a native application or saved-contact retrieval**. The dashboard contact panel remains contact preparation, not autofill. No live employer page is visited during implementation/tests.
+
+The dashboard now links job/report cards to a separate **manual** selected-contact review and one-use clipboard panel (`C:\Work\Job_Monitor\docs\Application-workspace.md`). That panel does not instantiate this page agent or `ContactAutofillSession`, open employer pages or implement the trusted-host boundary below.
+
+## Implemented contract
+
+The exported `createContactAutofillPage(document)` creates a bounded per-document instance with:
+
+1. `scan()`: current top-level HTTPS page URL, random page ID and candidate field IDs/evidence, but no stored personal data. Only visible, empty, enabled native input/select controls with same-origin form targets are considered. Exact contact labels and explicit autocomplete hints are allowlisted; ambiguous or contradictory matches are refused. Repeated equally plausible fields are omitted, not guessed.
+2. `review(pageId, selections, values)`: validate chosen candidates and reviewed values; return a one-time review ID with the exact field/value list. This does not fill anything. Modifying the returned review cannot modify the privately retained approved values.
+3. `state()`: return only the current page generation and URL, draining pending mutation records first. No contact values are returned.
+4. `fill(reviewId, true)`: require explicit confirmation, recheck URL/document/control identity and field constraints, then set only selected contact values with native setters and input/change events. No clicks, form submission, Enter key, navigation, fetch, cookies, persistence or model call is performed by the agent. Consent is consumed once, including failed filling; the next page requires another scan/review/confirmation.
+5. `invalidate()` and `dispose()`: revoke page consent; disposal also detaches event listeners/observers. Document mutations, history/page lifecycle events and URL changes invalidate snapshots; live property/control checks run again before writing.
+
+The same 10-field contact allowlist is used conceptually: first/last name, email, phone, city, region, country, postal code, HTTPS website and LinkedIn URL. Password/authentication, government ID, birth date, demographic, disability, veteran, work authorization, citizenship, sponsorship, signature, salary, consent, employer/reference contacts and other sensitive contexts are excluded. No inferred identity, qualifications or eligibility answers. Forms containing password/username controls, cross-origin form actions, non-HTTPS pages, iframes, readonly/prefilled/disabled/hidden controls, custom widgets, datalists, pattern-constrained fields and ambiguous select values are unsupported. Page scans are limited to 200 controls; oversized forms/labels fail conservatively.
+
+## Required trusted-host boundary (not delivered)
+
+The host must implement the native embedded browser, isolated script world/message bridge, approved origin/navigation policy, profile/revision-bound contact retrieval, trusted out-of-page consent UI, bridge authentication, cancellation on navigation/profile switch and platform lifecycle handling. **Never expose an owner API token, all stored contact values, a privileged bridge, or automatic navigation to employer JavaScript. Never present employer-controlled page content as trusted consent UI.** The page agent is not a hostile-page security sandbox and cannot establish those host guarantees by itself. Its browser fixtures evaluate the self-contained function directly, not an implemented native bridge.
+
+Before filling, the host must explain that **page scripts can read filled values and may transmit them immediately in response to input/change events**. “The agent never submits” does not mean “nothing leaves the device” once values are written to a real employer page. There is no atomic fill/rollback guarantee: hostile/reactive event handlers can change the page after the first value. The agent stops subsequent writes on detected changes and reports how many fields were already written; it never claims submission success or offers a misleading silent retry.
+
+Workday and other live multi-page ATS platforms are **not certified/supported by this generic core**. New site mappings, controlled-page consent UI, hostile-page security assessment, real device/browser acceptance, navigation testing and native packaging remain open. No browser extension, remote debugging server, installed native dependency, proxy or application submission is added.
+
+## Saved-contact session coordinator (implemented contract, not a native client)
+
+`C:\Work\Job_Monitor\packages\talent\src\autofill-session.ts` adds a process-local `ContactAutofillSession` using the existing `ApplicationProfiles` read/metadata contract and an injected trusted `AutofillPagePort`. It introduces no HTTP route, owner-token transfer, arbitrary employer navigation, desktop framework or privileged page-global bridge.
+
+`begin` requires explicit selection of the profile, saved-contact revision and exact canonical HTTPS URL. `prepare` binds selected candidate IDs/fields to that page generation and saved revision, returning exact values to the trusted host UI without sending them to the page. `fill` requires the review ID plus separate confirmation of the immediate page-data-sharing disclosure. Reviews expire after two minutes and are one-use; page/revision checks run again before sending selected-only values and before filling. Replacement reviews revoke old approval. Cancellation, close, profile switches, async late results and cleanup are fenced; no automatic partial-fill retry.
+
+The coordinator is exercised with the actual encrypted contact store and browser fixture, but **is not wired to dashboard navigation or an implemented native isolated bridge/consent UI**. Native adapters must enforce their own navigation generation at dispatch/execution and serialize their view operations. Metadata checks do not lock the database across asynchronous page dispatch: a revision can change after the last check or a write may already be dispatched when cancellation arrives. No claim of atomic cross-process revocation, no-data-exposure after confirmation, or reliable rollback is made. The host must always report uncertain/partial writes and require a new scan/review.
+
+`C:\Work\Job_Monitor\tests\unit\autofill-session.test.ts` covers selected-only exposure, expiry, revision changes/deletion, one-use/replacement approval, navigation, cancellation, modified return values, async input copies and cleanup races. `C:\Work\Job_Monitor\tests\integration\autofill-session.test.ts` connects encrypted synthetic saved contacts to locally fulfilled Chromium pages, tests profile switches and stale revision/page refusal, and verifies no owner token, unselected values, submissions or agent requests. Its page-global fixture object is not a production isolation design.
+
+## Tests
+
+`C:\Work\Job_Monitor\tests\integration\autofill-page.test.ts` uses the already-installed Playwright/Chromium against locally fulfilled synthetic HTTPS pages. It exercises actual native controls/events; empty/unselected fields, one-time consent, unsupported/sensitive/ambiguous controls, modified snapshots, replacement/navigation/disposal, dynamic next-page review, returned-review tampering, hostile listeners/partial fill, option limits, HTTP/iframe refusal, no agent network requests, no submission and no browser-local persistence. It is fixture evidence only, not live ATS or native-device acceptance.

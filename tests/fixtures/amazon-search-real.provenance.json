@@ -1,0 +1,13 @@
+{
+  "kind": "saved-public-employer-response-not-synthetic",
+  "requestedAt": "2026-10-26T06:29:11.007Z",
+  "method": "GET",
+  "url": "https://www.amazon.jobs/en/search.json?base_query=software%20engineer&normalized_country_code%5B%5D=USA&offset=0&result_limit=10&sort=recent",
+  "status": 200,
+  "contentType": "application/json; charset=utf-8",
+  "bytes": 110351,
+  "sha256": "0238e142dfbf057e006fed851384875798f2016cd8a8562d61e5586b86b086b5",
+  "sourceCountAtCapture": 1417,
+  "savedRecords": 10,
+  "limitations": "Selected query only; mutable offset search, no full employer inventory or current availability claim. Display dates are not verified publication instants. Employer content retained only as offline adapter regression fixture; tests make no employer requests. No cookies, account credentials, browser execution, redirects or applications."
+}

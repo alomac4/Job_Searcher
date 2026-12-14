@@ -1,0 +1,26 @@
+# M2/M3 acceptance scope and limitations
+
+## Implemented acceptance mapping
+
+- **M2-BROWSER-01:** API/static first; network-none non-root Chromium sandbox with brokered, exact employer resources, no ATS/account/challenge fallback. Actual Spotify employer dynamic list and employer detail extraction demonstrated: seven jobs in 24 GETs, complete description/qualification sections, stable employer UUIDs and 75 pending detail URLs. Raw listing HTML contains no job cards; cards appear only after employer scripts/API run. Actual live evidence is separate from synthetic adversarial tests.
+- **M2-COVERAGE-01:** durable static pending/visited queues, failed-detail recovery, atomic observations/checkpoint/report, multi-page newest reconciliation with bounded continuation and backfill capacity, transient GET retry/backoff, explicit selected query partitions, persistent source-health transitions. Offsets are mutable and partitions are explicitly selected, not an automatically proven exhaustive inventory. Window/ID/queue caps and unresolved records remain visible partial coverage. Never infer vacancy closure from absence.
+- **M2-VIEWS-01:** immutable first-observed job snapshots and counts separate from strict verified-publication report items. A readable-source recovery alert is not a newly published job. Unknown dates never qualify for strict three-hour matches. Content edits do not create duplicate jobs.
+- **M3:** local React/Vite responsive renderer: authenticated onboarding, create/edit search/source approval, country/city/remote/keyword controls, user-selected interval/timezone schedules, manual run/cancel, progress/history/estimates, observed jobs, persistent report detail/read state, explicit coverage/date labels, session-only opt-in browser notifications. Local browser E2E uses real replica-set persistence and synthetic jobs, not external sites.
+
+## Browser configuration
+
+`browser-html` requires Docker Desktop and the pinned Playwright image described in `C:\Work\Job_Monitor\packages\source-adapters\sandbox\README.md`. `live.resources` optionally grants up to 30 exact employer-domain HTTPS script/data URLs outside the career path. No wildcard hosts/CDN/ATS implied; resources must be evidenced in the actual employer page/client. All grants are revalidated before DNS/dispatch. Browser sources are bounded to 30 requests and 8 MB aggregate, 2 MB per response, 25-second render deadline within 40-second run. Static/API sources retain ten-request budget. Script/asset changes require source reapproval and can block a source. No unsandboxed fallback. Containers are defense in depth, not protection from every browser/kernel exploit.
+
+Spotify search requires the observed Next.js assets and two exact employer API URLs in source approval. Employer scripts implement only read-only list pagination; no arbitrary buttons/forms or application actions are clicked. Rendered list is queued; full detail uses static employer data. Unverified `createdAt` stays a publication observation. Multiple city strings with only one country field are retained as unverified location observations, never guessed country pairs; primary location is matched conservatively. External Lever apply URL is recorded, never requested.
+
+Amazon `live.partitions` can specify 1–20 exact zero-offset observed search URLs, retaining country/query and supported state/city/category facets. Completed selected partitions rotate durably; truncated result windows stay explicitly partial. This helps bounded selected searches exceed a single result window but cannot justify an all-employer or zero-missed-jobs promise. Counts can drift, records can move across pages, delays/PC sleep/source failures can miss publication windows.
+
+## Security and product boundaries
+
+Dashboard/assets only on loopback with validated Host; browser Origin/fetch-site checks and bearer auth for all data API routes. Token remains in page memory, never cookies/local/session storage or HTML. CSP excludes external scripts/frames; job content is rendered as text. Disconnect clears visible state. Browser notifications only while page is open and permission is granted, no OS delivery guarantee. No notification description/resume content. The existing local outbox remains independent of UI delivery.
+
+No native desktop/mobile packaging, pairing/LAN access, business discovery, resume parsing/AI, push provider, autofill, backup/restore release, billing/account access or application submission. These remain later R3 milestones. No legal authorization or source-completeness guarantee follows merely from a public response. No independent agents/security clearance claimed.
+
+## Validation
+
+Run `pnpm.cmd typecheck`, `pnpm.cmd build`, then `node scripts/verify.mjs` from `C:\Work\Job_Monitor`. Integration requires real authenticated Mongo replica set and browser/container prerequisites; unavailable prerequisites fail, not skip. Integration and system suites run sequentially, exclusively `job_monitor_tests`; do not run concurrently. Process-kill tests inspect actual container network/capability/mount configuration, verify orphan cleanup and transactional crash recovery. Final acceptance requires current exact hash manifest and all checks passed; see numbered handoff reports for actual results.

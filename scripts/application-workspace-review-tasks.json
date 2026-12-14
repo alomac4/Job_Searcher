@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "name": "manual-session-security",
+      "role": "security",
+      "objective": "Read packages/talent/src/manual-application.ts lines 30 through end, using read_file windows. Review expiry, replacement/one-use consent, cancellation of late selected reads/clipboard writes, selected-only response checks. Distinguish dispatch from recall: it intentionally does not guarantee recalling clipboard writes. Return at most two reproducible defects and exact quotes. Do not claim tests or native integration.",
+      "files": ["packages/talent/src/manual-application.ts", "tests/unit/manual-application.test.ts"]
+    },
+    {
+      "name": "manual-ui-lifecycle",
+      "role": "correctness",
+      "objective": "Read ApplicationWorkspace.tsx lines 1-80, especially effects, hidden-page cancellation and copy handler. Find at most two concrete late-state or profile/tab cleanup bugs; no native bridge exists. API selected only returns explicitly selected values. Loading metadata is automatic but values require checked consent. Propose exact browser tests. Do not infer unread files.",
+      "files": ["apps/web/src/ApplicationWorkspace.tsx", "apps/web/src/main.tsx"]
+    },
+    {
+      "name": "selected-endpoint-tests",
+      "role": "tests",
+      "objective": "Read application-profiles.ts selected method and application-workspace browser regressions, including beyond line 60. Identify at most two genuinely missing selected disclosure regressions (stale revisions/deletion, extra/sensitive fields, unreadable encryption, no navigation/transmission). Existing full GET is legitimate owner contact-editor API, NOT a selected-only API. Do not label it a violation. Quote source and propose precise tests; no execution claims.",
+      "files": ["packages/talent/src/application-profiles.ts", "apps/server/src/applications.ts", "tests/integration/application-workspace.test.ts", "tests/integration/application-profile.test.ts"]
+    }
+  ]
+}

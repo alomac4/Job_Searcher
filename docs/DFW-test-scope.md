@@ -1,0 +1,45 @@
+# DFW / Arlington 50-mile test scope
+
+User authorized this test on 2026-10-26: Dallas–Fort Worth area, **50 straight-line miles from Arlington, Texas**, United States remote-work interest. The exact test shape is the circle, not the entire DFW statistical/administrative metro. No full-city expansion merely because a city intersects the circle. 50 international miles = 80.4672 km.
+
+## Center and green map
+
+Public City Hall address: 101 W. Abram St, Arlington, TX. US Census address-geocoder result: longitude -97.107194277718, latitude 32.735640816087. This is a reproducible approximate Arlington test center, not a home address or a claim to the precise geographic centroid. **Preview DFW test** on Employer research loads it, unconfirmed. Review the green boundary and explicitly confirm before saving. It never changes an existing search, schedule, source approval or location matcher by itself. Green is intended scope, not completed research.
+
+Local generated `C:\Work\Job_Monitor\.local\dfw\search-area.json` has `confirmed:false` for review/import. Explicit operator test import can use `--confirmed-test-scope` based on the user's test instruction, but never applies the circle to job matching. Applying geography to an existing profile remains a separate dashboard action. US remote interest is not a country-wide employer inventory or proof of eligibility.
+
+## Local embedding model
+
+User explicitly authorized download of `nomic-embed-text:v1.5` from the Ollama library, approximately 274 MB, Apache 2.0. Exact installed digest, model metadata/license and 768-dimensional synthetic smoke output are in `C:\Work\Job_Monitor\.local\dfw\embedding-spike.json`.
+
+Nomic retrieval requires `search_document:` for indexed chunks and `search_query:` for retrieval queries. The model-task protocol participates in index identity; old unprefixed vectors are not silently reused. Existing unrelated embedding models retain plain text. `C:\Work\Job_Monitor\scripts\semantic-live-smoke.mjs` tests actual local embeddings with synthetic job text and MongoDB batch resume/dedup/query. It clears **only job_monitor_tests** and must not run concurrently with integration/system suites. No personal resume or external employer request. Four-job semantic success proves connectivity/persistence/task-prefix behavior, not real resume-fit accuracy. Native MongoDB Search remains unprovisioned; cosine ranking is in the application.
+
+## Overture regional Places data
+
+Pinned available catalog release **2026-10-21.0**, discovered from official STAC catalog on 2026-10-26. Regional bounding box: west -97.9674994978579, south 32.01198190080916, east -96.24688905757809, north 33.45929973136484. Exact spherical distance filtering follows the conservative bounding box. The official asset is about 811 MB globally; only intersecting spatial row groups are selected and fetched using verified HTTPS byte ranges, no whole-world/full-file fallback. Input transfer cap 512 MiB, output cap 768 MiB, 20-minute run cap, fixed official release/origin. Initial 256 MiB output attempt stopped safely and was not promoted; reviewed retry retained source licensing and omitted unnecessary address/contact fields.
+
+Acquisition tooling lives in an isolated Python venv under `C:\Work\Job_Monitor\.local\data-tools`, not product runtime dependencies. Exact wheel versions/install report recorded in `.local\dfw\pip-installed.json`. `C:\Work\Job_Monitor\scripts\acquire-dfw.py` handles only the reviewed fixed source; it is not an arbitrary-URL data proxy. Range-response/redirect/budget/geography offline tests are `C:\Work\Job_Monitor\scripts\test-acquire-dfw.py` and use the venv. Interrupted files remain `.partial.jsonl`, never masquerade as completed data. Actual extraction time/count/bytes/checksum/coverage in `.local\dfw\acquisition.json` are authoritative once present; no success implied merely by starting it.
+
+Places represent businesses, facilities, services or amenities, not necessarily employers, current operations, hiring or remote eligibility. Preserve source IDs/licenses and metadata. Do not reinterpret confidence as hiring probability. Permanently closed records, missing websites, HTTP-only/unsafe/known job-board/ATS/social-directory websites are categorized explicitly; no protocol upgrade/fallback or network validation. Exact HTTPS origins deduplicate chains/branches for research, not automatic employer/entity resolution. Full acquired point/source records remain local even when not actionable candidates.
+
+`C:\Work\Job_Monitor\scripts\prepare-dfw.mjs` verifies source checksum, creates local review geometry and deterministic 16-way origin-hash partitions, each checked against the 10,000/project cap. These are candidate partitions, **not geographic subregions**; each uses the same confirmed circle. `C:\Work\Job_Monitor\scripts\import-dfw.mjs` requires explicit profile ID and confirmed-test-scope flags, persists import checkpoints per partition, uses idempotent project candidates, checks existing profile/schedule/source settings unchanged, and approves zero origins. Dataset pagination/import can resume; employer research still requires ownership evidence and separate approval. No job board vacancy data or employer homepage has been fetched in preparation.
+
+## Attribution and licenses
+
+**Overture Maps Foundation** and per-record contributors. Official Places attribution lists CDLA-Permissive-2.0 contributor sources, Apache-2.0 Foursquare data, and CC0 AllThePlaces data. This is not the ODbL license of other Overture themes; no OSM tile/boundary bulk backend is used. Retain original contributor/source/license metadata and applicable notices alongside any distributed derived dataset. Local attribution page snapshot, CDLA text/page, Apache license, and Foursquare notice page saved under `.local\dfw`. Foursquare copyright 2024 Foursquare Labs, Inc.; Overture transforms source records into its schema. Follow upstream notices on redistribution, not this summary as legal advice.
+
+Primary references read before this acquisition: official Overture Getting Data/Places/Attribution docs, STAC catalog/GeoParquet index and Python client source; Nomic publisher model card and official Ollama model page/API; City of Arlington City Hall address and US Census geocoder. No paid provider, cloud resume transmission or copied subscription credentials. Source coverage, role history and US-wide remote employer discovery remain explicitly incomplete.
+
+Research chronology clarification: primary Overture source/license/schema content was actually retrieved by developer fetch and HTTPS before/while acquisition, and Nomic/Census/STAC contents saved locally before use. Successful web.run cross-check occurred after acquisition/preparation; earlier commentary citations claiming prior web.run support were invalid and withdrawn. No current legal/capability claim should rely on those nonexistent earlier citation IDs. Original source/license snapshots and actual model metadata are retained locally. No assertion of full pre-implementation web.run compliance.
+
+## Actual acquisition/preparation result (not hiring coverage)
+
+- Pinned Places release: 2026-10-21.0.
+- Selected 46/512 spatial row groups; 63,451,291 bytes fetched by verified ranges in the successful acquisition.
+- 524,288 source rows scanned; **438,139** exact-radius place records retained.
+- Local output 509,692,870 bytes; SHA-256 `d5bcd54ca8e514a9a80d322d686c9a554379e45f565906c4af2b2d8254b4d94c`.
+- Preparation: 166,242 rows with usable HTTPS candidates, 181,638 unsupported-website rows, 71,401 missing-website rows, 18,857 permanently closed, one invalid. No excluded website was fetched.
+- Exact-origin duplicates: 79,190; **87,052 unique website-origin candidates**, partitioned into 16 stable groups (5,291–5,580 each). All original place/source records retained locally; no claim deduplication equals legal-employer/entity resolution.
+- Local generation model remains installed; embedding model `nomic-embed-text:v1.5` digest `0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f`. Four-job real local embedding/Mongo persistence/resume smoke succeeded, 768 dimensions. First three-job batch ~12.0 seconds, resumed one-job batch ~1.2 seconds, query ~1.1 seconds on this machine, not a production speed/quality guarantee.
+
+Imported local candidates into 16 paused research projects attached to the existing test/demo search: **87,052 candidates, all `needs-approval`**. Import took about 7.7 seconds; repeat verified counts and reused checkpointed projects without duplicate candidates. Existing profile fields, approved sources, disabled schedule and location matcher remained unchanged. No employer origin was approved or requested. The real-browser check loaded a saved partition and the unconfirmed preset with zero external renderer requests. Exact local project IDs/checkpoints are in `C:\Work\Job_Monitor\.local\dfw\import-ledger.json`; they are operational state, not source code.

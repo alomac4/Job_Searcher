@@ -1,0 +1,4 @@
+.inventory { min-width: 0; overflow-wrap: anywhere; }
+.inventory select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.inventory .job, .inventory .report-row > span { min-width: 0; overflow-wrap: anywhere; }
+.inventory button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }

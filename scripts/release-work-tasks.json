@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "name": "release-operations",
+      "role": "correctness",
+      "objective": "Read startup, database, verification and package source. Identify at most two concrete release/install hazards and propose precise tests for a read-only doctor and verified secret-excluding portable release ZIP. Prioritize root path assumptions, missing assets, version/runtime checks, accidentally shipping .env/.local, overwrite safety and honest readiness. You are source-only; no shell or writes. Read relevant code before returning concise grounded findings.",
+      "files": ["scripts/start.mjs", "scripts/database.mjs", "scripts/verify.mjs", "package.json"]
+    },
+    {
+      "name": "client-pairing-boundary",
+      "role": "security",
+      "objective": "Review exact server/config source and completion register for prerequisites before native client pairing. Identify at most two concrete security invariants a release must preserve. Do not recommend opening loopback port, removing origin/Host checks, sharing owner token or installing frameworks without approval. Distinguish currently delivered behavior from missing secure TLS/per-device credentials. Read implementation windows, not only document introductions. Return concise grounded findings; no commands or claimed acceptance.",
+      "files": ["apps/server/src/app.ts", "apps/server/src/main.ts", "packages/domain/src/config.ts", "docs/Project-completion.md"]
+    },
+    {
+      "name": "autofill-release-tests",
+      "role": "tests",
+      "objective": "Read autofill session implementation and browser integration tests. Identify at most two specific missing regression cases or concrete bugs that matter for future trusted native adapter integration. Prioritize navigation generation, cancellation at dispatch and uncertain partial writes. Do not assume a native host exists or suggest unsafe page-global IPC. Read implementation middle/end windows before final review. Quotes must be exact; no fabricated execution or project-completion claims.",
+      "files": ["packages/talent/src/autofill-session.ts", "tests/integration/autofill-session.test.ts", "tests/unit/autofill-session.test.ts"]
+    }
+  ]
+}

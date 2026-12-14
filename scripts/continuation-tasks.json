@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "name": "session-correctness",
+      "role": "correctness",
+      "objective": "Read the session coordinator. Identify concrete asynchronous cancellation, cleanup, stale-revision and stale-page approval bugs. Read relevant windows and return a concise review with at most two precise findings. Avoid treating the port contract as an implemented native browser. Propose reproducible synthetic tests; do not claim execution.",
+      "files": ["packages/talent/src/autofill-session.ts"]
+    },
+    {
+      "name": "session-security",
+      "role": "security",
+      "objective": "Read the session coordinator. Review selected-only data exposure, profile/revision/page binding, disclosure confirmation, expiry and one-time consent. This is a trusted process-local host contract, not a public endpoint or implemented native IPC. Return at most two grounded findings with precise regression suggestions. Do not execute or claim tests.",
+      "files": ["packages/talent/src/autofill-session.ts"]
+    },
+    {
+      "name": "session-tests",
+      "role": "tests",
+      "objective": "Read the selected coordinator regressions. Identify missing tests for a reproducible stale-page or asynchronous scope/cancellation failure. Return at most two concise exact-source findings. A completed review is advisory, never evidence tests were run or project completion.",
+      "files": ["tests/unit/autofill-session.test.ts", "tests/integration/autofill-session.test.ts"]
+    }
+  ]
+}

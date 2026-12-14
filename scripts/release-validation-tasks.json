@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "name": "archive-security",
+      "role": "security",
+      "objective": "Review release filesystem/ZIP code. Read windows covering verifiedSources, collectRelease and verifyReleaseZip (not only the first window). Find at most two concrete exploitable or reproducible path, credential selection, stale artifact or archive bound defects. State scope accurately. No commands; quote source exactly. Integrity is not a signature and embedded source secrets require human review by design.",
+      "files": ["scripts/lib/release.mjs", "scripts/release.mjs"]
+    },
+    {
+      "name": "doctor-correctness",
+      "role": "correctness",
+      "objective": "Review doctor/start code. Read the diagnose middle/end and launcher. Find at most two concrete false-ready or destructive-command risks. A warning-only .env presence check deliberately does not read secrets; DB authentication readiness is explicitly untested. Examine fixed pnpm probe and Docker ownership/port checks. No shell/writes; quote actual code and propose precise tests.",
+      "files": ["scripts/lib/doctor.mjs", "scripts/start.mjs"]
+    },
+    {
+      "name": "release-regressions",
+      "role": "tests",
+      "objective": "Read regression implementation, especially test cases past line 40. Identify at most two genuinely missing safety cases for portable packaging, installed manifest checks and doctor/start lifecycle. Do not report tests absent without reading their windows. Propose reproducible targeted tests. This is source review, not execution or product-completion acceptance.",
+      "files": ["tests/unit/release-operations.test.ts", "scripts/lib/release.mjs"]
+    }
+  ]
+}

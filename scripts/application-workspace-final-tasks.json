@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "name": "dashboard-lifecycle-retry",
+      "role": "correctness",
+      "objective": "Fresh retry of previous failed dashboard review. Read main.tsx lines 95-115 only via bounded read_file to inspect report-row handler and profile selector. Identify at most one concrete cross-profile late-report or actionable-old-job bug. Existing reportRequest/epoch guards and immediate setProfile(null) are intentional. Do not claim earlier snapshot reviewed or execution. Return concise exact-source finding, or no findings if safeguards are sound.",
+      "files": ["apps/web/src/main.tsx"]
+    },
+    {
+      "name": "manual-browser-acceptance",
+      "role": "tests",
+      "objective": "Read application-workspace.test.ts lines 150-240 in bounded windows. Review post-review revision change and pagehide-after-clipboard-dispatch regressions. Does either miss asserting no late success or no automatic retry? Return at most one precise grounded test defect; no execution claims. This is local manual preparation, not native autofill. Real Chromium clipboard is a permitted synthetic operation, never read prior personal host clipboard data.",
+      "files": ["tests/integration/application-workspace.test.ts"]
+    }
+  ]
+}

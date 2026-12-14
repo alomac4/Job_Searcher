@@ -1,0 +1,84 @@
+{
+ "about": "Hand-checked job sources for large DFW employers whose careers page detection (08) found no readable platform. 'sites' are career hosts read by 11_career_sites.mjs (sitemap + schema.org JobPosting); 11 logs 'no job sitemap' for a host that does not work, so a wrong entry costs two requests. 'tokens' are job-board APIs polled by 05_poll_ats.mjs; 'domains' ties a board to its employer for 06_merge.mjs.",
+ "sites": [
+  [
+   "walmart.com",
+   "Walmart",
+   "careers.walmart.com"
+  ],
+  [
+   "ups.com",
+   "UPS",
+   "www.jobs-ups.com"
+  ],
+  [
+   "fedex.com",
+   "FedEx",
+   "careers.fedex.com"
+  ],
+  [
+   "kohls.com",
+   "Kohl's",
+   "careers.kohls.com"
+  ],
+  [
+   "pepsico.com",
+   "PepsiCo / Frito-Lay",
+   "www.pepsicojobs.com"
+  ],
+  [
+   "pizzahut.com",
+   "Pizza Hut",
+   "jobs.pizzahut.com"
+  ],
+  [
+   "7-eleven.com",
+   "7-Eleven",
+   "careers.7-eleven.com"
+  ],
+  [
+   "ericsson.com",
+   "Ericsson",
+   "jobs.ericsson.com"
+  ],
+  [
+   "baylorscottandwhite.com",
+   "Baylor Scott & White",
+   "jobs.bswhealth.com"
+  ],
+  [
+   "rtx.com",
+   "RTX / Raytheon",
+   "careers.rtx.com"
+  ],
+  [
+   "l3harris.com",
+   "L3Harris",
+   "careers.l3harris.com"
+  ],
+  [
+   "bnsf.com",
+   "BNSF Railway",
+   "jobs.bnsf.com"
+  ],
+  [
+   "southwest.com",
+   "Southwest Airlines",
+   "careers.southwestair.com"
+  ],
+  [
+   "mckesson.com",
+   "McKesson",
+   "careers.mckesson.com"
+  ]
+ ],
+ "tokens": {
+  "amazon": [
+   "amazon"
+  ]
+ },
+ "domains": {
+  "amazon:amazon": "amazon.com"
+ },
+ "checked": "2026-12-09: these hosts returned job sitemaps with JobPosting pages. Tried without success: UT Southwestern, Lockheed Martin, HCA, Parkland, UT Dallas, UNT System, Macy's, Dillard's, CBRE, CHRISTUS, DXC, Keller Williams, PACCAR, Northern Trust, Globe Life, Tyler Technologies, Omnicom, Kimberly-Clark, Nokia, Texas Health Resources, Siemens, Capgemini."
+}

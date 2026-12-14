@@ -1,0 +1,10 @@
+.data/
+web/dist/
+build/
+release/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+android/app/src/main/assets/autofill.js
+android/app/src/main/res/mipmap-*/

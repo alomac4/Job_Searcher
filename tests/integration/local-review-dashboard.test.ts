@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { buildApp } from '../../apps/server/src/app.js';
+import { ResumeService } from '../../packages/talent/src/resumes.js';
+import { ResearchService } from '../../packages/research/src/index.js';
+import { NOW, profileInput, testStore, TOKEN } from '../helpers.js';
+test('browser compares encrypted revisions, preserves stale drafts and filters saved candidates without external requests', { timeout: 60000 }, async () => {
+  const store = await testStore(); const profile = await store.createProfile(profileInput(), NOW); const resumes = new ResumeService(store, TOKEN);
+  const first = await resumes.save(profile._id, { text: 'Synthetic original TypeScript resume', confirmedSkills: ['TypeScript'], useForMatching: false }, null, NOW);
+  await resumes.save(profile._id, { text: 'Synthetic reviewed React resume', confirmedSkills: ['React'], useForMatching: false }, first.revision, NOW);
+  const research = new ResearchService(store); const project = await research.create(profile._id, { regions: [{ name: 'Synthetic navigation scope', kind: 'radius', center: [-97.1, 32.7], radiusKm: 5 }], exclusions: [], remoteCountry: 'US', confirmed: true, provenance: 'Synthetic browser scope' }, NOW);
+  await research.add(project._id, [
+    { name: 'Synthetic Alpha employer', website: 'https://alpha.example.com', point: [-97.1, 32.7], provenance: 'Synthetic local dataset' },
+    { name: 'Synthetic Beta employer', website: 'https://beta.example.com', point: [-97.1, 32.7], provenance: 'Synthetic local dataset' }
+  ], NOW);
+  const beta = (await research.overview(project._id)).candidates.find(c => c.name.includes('Beta'))!; await research.rejectCandidate(project._id, beta._id);
+  const app = await buildApp(store, TOKEN, () => NOW); const address = await app.listen({ host: '127.0.0.1', port: 0 }); const browser = await chromium.launch(); const page = await browser.newPage(); const external: string[] = []; const errors: string[] = [];
+  page.on('request', req => { if (!req.url().startsWith(address)) external.push(req.url()); }); page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(address); await page.getByLabel('Owner API token').fill(TOKEN); await page.getByRole('button', { name: 'Connect workspace' }).click(); await page.getByLabel('Search profile', { exact: true }).selectOption(profile._id);
+    await page.getByRole('button', { name: 'Resume & skills', exact: true }).click(); await page.getByLabel('Reviewed resume text', { exact: true }).fill('Synthetic unsaved draft');
+    await page.getByRole('button', { name: 'List saved resume revisions', exact: true }).click(); await page.getByLabel('Previous resume revision').selectOption(first.revision);
+    const comparison = page.waitForResponse(response => response.url().includes('/resume/revision?'));
+    await page.getByRole('button', { name: 'Compare previous version with draft', exact: true }).click(); const compared = await comparison; assert.equal(compared.status(), 200, await compared.text());
+    await page.getByLabel('Previous saved resume text').waitFor();
+    assert.equal(await page.getByLabel('Reviewed resume text', { exact: true }).inputValue(), 'Synthetic unsaved draft'); assert.equal((await resumes.read(profile._id)).resume!.text, 'Synthetic reviewed React resume');
+    await page.getByRole('button', { name: 'Copy previous version into draft', exact: true }).click(); assert.equal(await page.getByLabel('Reviewed resume text', { exact: true }).inputValue(), 'Synthetic original TypeScript resume'); assert.equal((await resumes.read(profile._id)).resume!.text, 'Synthetic reviewed React resume');
+    const saved = page.waitForResponse(response => response.url().endsWith(`/profiles/${profile._id}/resume`) && response.request().method() === 'PUT');
+    await page.getByRole('button', { name: 'Save reviewed resume', exact: true }).click(); assert.equal((await saved).status(), 200); await page.getByText('Reviewed resume saved locally', { exact: false }).waitFor();
+    const loaded = await resumes.read(profile._id); await resumes.save(profile._id, { text: 'Synthetic other page newer resume', confirmedSkills: ['Python'], useForMatching: false }, loaded.revision, NOW);
+    await page.getByLabel('Reviewed resume text', { exact: true }).fill('Synthetic stale draft must remain visible'); await page.getByRole('button', { name: 'Save reviewed resume', exact: true }).click(); await page.getByRole('alert').filter({ hasText: 'Resume changed in another page' }).waitFor();
+    assert.equal(await page.getByLabel('Reviewed resume text', { exact: true }).inputValue(), 'Synthetic stale draft must remain visible'); assert.equal((await resumes.read(profile._id)).resume!.text, 'Synthetic other page newer resume');
+    await page.getByRole('button', { name: 'Reload saved resume and discard draft', exact: true }).click(); await page.waitForFunction(() => (document.querySelector('textarea') as HTMLTextAreaElement)?.value === 'Synthetic other page newer resume');
+    await page.getByRole('button', { name: 'Employer research', exact: true }).click(); await page.getByRole('heading', { name: 'Saved candidate progress', exact: true }).waitFor(); await page.getByLabel('Saved research project').selectOption(project._id);
+    await page.getByRole('heading', { name: 'Synthetic Alpha employer', exact: true }).waitFor(); await page.getByRole('heading', { name: 'Synthetic Beta employer', exact: true }).waitFor();
+    await page.getByText('Structured local candidate qualification reviews', { exact: true }).click(); await page.getByText('Record local qualification review for Synthetic Alpha employer', { exact: true }).click();
+    const review = page.locator('details').filter({ has: page.locator('summary', { hasText: /^Record local qualification review for Synthetic Alpha employer$/ }) }).last();
+    await review.getByLabel('Local review decision', { exact: true }).selectOption('keep-for-review'); await review.getByLabel('ownership assessment', { exact: true }).selectOption('supported'); await review.getByRole('button', { name: 'Add ownership evidence', exact: true }).click();
+    await review.getByLabel('ownership evidence URL 1', { exact: true }).fill('https://alpha.example.com/about'); await review.getByLabel('ownership evidence quote 1', { exact: true }).fill('Synthetic official employer ownership statement.'); await review.getByLabel('ownership evidence observed UTC 1', { exact: true }).fill(NOW);
+    const qualificationSaved = page.waitForResponse(response => response.url().endsWith('/qualification') && response.request().method() === 'PUT'); await review.getByRole('button', { name: 'Save local qualification review', exact: true }).click(); assert.equal((await qualificationSaved).status(), 200);
+    const alpha = (await research.overview(project._id)).candidates.find(c => c.name.includes('Alpha'))!; assert.equal(alpha.qualification!.decision, 'keep-for-review'); assert.equal(alpha.status, 'needs-approval'); assert.equal(alpha.approvedOrigin, undefined);
+    await page.getByText('Check saved quotes against approved static employer pages', { exact: true }).click(); await page.getByLabel('Allow the selected saved quote check on this already approved employer origin', { exact: true }).check(); assert.equal(await page.getByRole('button', { name: 'Check saved ownership quote 1', exact: true }).isDisabled(), true);
+    await page.getByText('Record local qualification review for Synthetic Alpha employer', { exact: true }).click(); await review.getByText('recorded search titles:', { exact: false }).waitFor();
+    assert.equal(await review.getByLabel('Local review decision', { exact: true }).inputValue(), 'keep-for-review'); await page.setViewportSize({ width: 390, height: 844 }); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); await review.screenshot({ path: '.local/qualification-mobile.png' }); await page.setViewportSize({ width: 1280, height: 720 });
+    await page.getByLabel('Local qualification decision filter', { exact: true }).selectOption('keep-for-review'); await page.getByRole('button', { name: 'Filter saved candidates', exact: true }).click(); await page.getByRole('heading', { name: 'Synthetic Beta employer', exact: true }).waitFor({ state: 'detached' }); await page.getByRole('heading', { name: 'Synthetic Alpha employer', exact: true }).waitFor();
+    await page.getByLabel('Local qualification decision filter', { exact: true }).selectOption('unreviewed'); await page.getByRole('button', { name: 'Filter saved candidates', exact: true }).click(); await page.getByRole('heading', { name: 'Synthetic Alpha employer', exact: true }).waitFor({ state: 'detached' }); await page.getByRole('heading', { name: 'Synthetic Beta employer', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Clear candidate filters', exact: true }).click(); await page.getByRole('heading', { name: 'Synthetic Alpha employer', exact: true }).waitFor();
+    await page.getByLabel('Maximum approved homepages', { exact: true }).fill('1'); await page.getByLabel('Batch deadline (seconds)', { exact: true }).fill('5'); assert.equal(await page.getByRole('button', { name: 'Check up to 1 approved employer homepages', exact: true }).isDisabled(), true);
+    await page.getByLabel('Candidate name or website', { exact: true }).fill('alpha.example.com'); await page.getByRole('button', { name: 'Filter saved candidates', exact: true }).click(); await page.getByText('Showing 1–1 of 1 matching saved candidate records.', { exact: false }).waitFor(); assert.equal(await page.getByRole('heading', { name: 'Synthetic Beta employer', exact: true }).count(), 0);
+    await page.getByLabel('Candidate name or website', { exact: true }).fill('.*'); await page.getByRole('button', { name: 'Filter saved candidates', exact: true }).click(); await page.getByText('No saved candidates match these filters.', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Clear candidate filters', exact: true }).click(); await page.getByRole('heading', { name: 'Synthetic Alpha employer', exact: true }).waitFor(); await page.getByLabel('Candidate stage').selectOption('rejected'); await page.getByRole('button', { name: 'Filter saved candidates', exact: true }).click(); await page.getByText('Stage: rejected.', { exact: false }).waitFor(); assert.equal(await page.getByRole('heading', { name: 'Synthetic Alpha employer', exact: true }).count(), 0);
+    await page.setViewportSize({ width: 390, height: 844 }); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); await page.screenshot({ path: '.local/local-review-mobile.png', fullPage: true });
+    assert.equal((await store.profile(profile._id)).schedule.enabled, false); assert.equal((await store.profile(profile._id)).sources.length, 1); assert.equal(await research.candidates.countDocuments({ approvedOrigin: { $exists: true } }), 0); assert.deepEqual(external, []); assert.deepEqual(errors, []);
+    await page.getByRole('button', { name: 'Disconnect', exact: true }).click(); assert.equal(await page.getByLabel('Previous saved resume text').count(), 0);
+  } finally { await browser.close(); await app.close(); await store.close(); }
+});

@@ -1,0 +1,9 @@
+{
+  "sourceUrl": "https://www.lifeatspotify.com/jobs/account-executive-commercial-spotify-technology-3",
+  "observedAt": "2026-10-26T08:04:03.966Z",
+  "originalResponseSha256": "bff1491f7f826640a9f307c7c6d65b3f4342bd50683f513368d0ffe1446ddd71",
+  "fixtureSha256": "72e113fe020c54dfc40ae37b6cea5d8b22378855aa2d037e263f23f5d1a9d032",
+  "fixtureTransformation": "Extracted public pageProps.statusCode and pageProps.job; removed apply_form and similar. JSON serialization only. No private applicant data or ATS fetch.",
+  "dateSemantics": "createdAt retained as unverified observation, not verified publication evidence",
+  "network": "Actual product SafeTransport GET of employer-owned page; external application URLs stored only"
+}

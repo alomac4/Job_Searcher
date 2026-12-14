@@ -1,0 +1,49 @@
+{
+  "name": "job-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.12.4",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && pnpm build:web",
+    "build:web": "vite build apps/web --outDir ../../dist/web",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json",
+    "test:unit": "pnpm build && node scripts/test.mjs unit",
+    "test:integration": "pnpm build && node --env-file-if-exists=.env scripts/test.mjs integration",
+    "test:system": "pnpm build && node --env-file-if-exists=.env scripts/test.mjs system",
+    "test": "pnpm test:unit && pnpm test:integration && pnpm test:system",
+    "db:setup": "node scripts/database.mjs setup",
+    "db:start": "node scripts/database.mjs start",
+    "db:stop": "node scripts/database.mjs stop",
+    "db:status": "node scripts/database.mjs status",
+    "start:server": "node --env-file=.env dist/apps/server/src/main.js",
+    "start:worker": "node --env-file=.env dist/apps/worker/src/main.js",
+    "start": "node --env-file=.env scripts/start.mjs",
+    "dev": "pnpm build && pnpm start",
+    "demo": "pnpm build && node --env-file=.env scripts/demo.mjs",
+    "agents:review": "node scripts/subagents.mjs",
+    "agents:team": "node scripts/agent-team.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "release": "node scripts/release.mjs",
+    "backup": "node --env-file-if-exists=.env scripts/backup.mjs"
+  },
+  "dependencies": {
+    "fastify": "5.12.7",
+    "fflate": "0.8.3",
+    "mongodb": "6.21.0",
+    "pdfjs-dist": "6.4.299",
+    "playwright": "1.64.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.5"
+  }
+}

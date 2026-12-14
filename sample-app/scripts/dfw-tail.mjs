@@ -1,0 +1,16 @@
+import {openStore} from '../server/src/store.ts';
+import {runMonitor} from '../server/src/monitor.ts';
+import fs from 'node:fs';
+if(process.env.MONGODB_URI)throw Error('Use file store');
+const dir='../.local/dfw-test-1211',d=dir+'/tail',read=k=>JSON.parse(fs.readFileSync(dir+'/'+k+'.json'));
+fs.mkdirSync(d,{recursive:true});
+const {store}=await openStore(d);
+const batch=read('employers').slice(150,read('benchmark').priority).reverse();
+const track=read('sources');
+const unique=batch.map(e=>({...e,sources:e.sources.filter(s=>s.kind!=='workday'&&!track[s.kind+':'+s.token])})).filter(e=>e.sources.length);
+await store.replaceEmployers(unique);
+await store.saveSettings({...await store.getSettings(),tiers:['A','B','C','D'],runBudgetMinutes:14});
+const searches=Object.values(read('searches'));
+for(const s of searches)await store.saveSearch(s);
+const run=await runMonitor(store,{trigger:'manual',searches,cacheDir:dir+'/site-cache',emit:e=>{if(e.type==='run-progress'&&e.polled%50===0)console.log(new Date().toISOString(),e.polled,e.newJobs)}});
+await store.close();console.log(run);

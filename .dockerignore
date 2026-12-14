@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.local
+.git
+.vscode
+**/.data
+**/build
+**/release
+**/.gradle
+**/local.properties
+.env.*

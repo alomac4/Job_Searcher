@@ -1,0 +1,39 @@
+# Post-RC collection search, exports and resume privacy
+
+This continuation delivers useful local dashboard functionality after the accepted three-run local release candidate. It does not reopen or overwrite that historical acceptance, claim full-product completion, authorize employer requests or select native platforms/providers. The governing supplied environment date remains October 28, 2026; machine-generated evidence timestamps are retained as observed.
+
+## Find saved jobs across the collection
+
+**Jobs → Filter observed job titles → Search all observed job titles** now searches every stored observation for the chosen profile, rather than filtering only the displayed page. **Public inventory → View collected inventory → Search collected job titles → Search entire collected inventory** searches the selected saved inventory collection, including historical cycles. Both searches are literal case-insensitive title substrings, not regular expressions, semantic matching or description searches. Input is trimmed, bounded to 100 characters and rejects control characters. Database page queries have a five-second execution budget; broad unindexed substring searches over very large collections can fail rather than return complete results.
+
+Search is explicit: editing a draft input does not change displayed results until submitted. A new search starts from the beginning. Continuations retain the applied search and replace displayed records, keeping the existing 20-observation/100-collected-job and 1.5 MiB serialized whole-record page limits. Empty results are explicit. Cursors must reference an existing record in the selected profile/collection that matches the supplied title. Cursors are IDs, not signed search-session tokens; an anchor matching multiple searches can legitimately be used with either. This is live collection traversal, not a stable snapshot; rescans/deletion can change ordering or invalidate cursors. Restart after scans.
+
+Owner endpoints:
+
+- `GET /api/v1/profiles/:id/observation-history?title=ENCODED_LITERAL&before=OBSERVATION_ID`
+- `GET /api/v1/inventory/:id?title=ENCODED_LITERAL&after=COLLECTED_JOB_ID`
+
+Unknown fields, duplicated fields and malformed titles/cursors fail. Existing owner token/Host/origin checks remain required. The compatibility `/observations` endpoint remains limited to 200 records; no device reader scope is expanded. Searching saved data never starts a worker, model, employer fetch, schedule or report acknowledgment.
+
+## Complete exports, including unreported and oversized jobs
+
+- **Download all current observations JSONL**, available in Jobs even when its page fails, streams `GET /api/v1/profiles/:id/observation-history/export`. The header is followed by every current stored observation for that profile in descending `(lastSeenAt, _id)` order. Old `discoveryListing` snapshots are omitted, not substituted for current content. These observations are not all verified matches or newly published jobs.
+- **Download collected JSONL for [employer]**, available beside each inventory run without opening its detail page, and **Download all collected inventory JSONL**, inside its detail, stream `GET /api/v1/inventory/:id/export`. The header is followed by every stored collected job in ascending ID order, including nonmatches, historical cycles and incomplete/blocked collection records. Cycle membership is labeled relative to the run read at export start; mutable records can change afterward. The export does not assert matching, completed employer coverage or freshness.
+
+Both exports ignore the dashboard's applied title filter and reject query parameters rather than quietly exporting a subset. Records/descriptions are not shortened to fit page budgets. A single oversized page record can therefore still be retrieved. Metadata is explicit about non-snapshot/non-delivery semantics; no receipt/report/delivery record is created. Server cursor iteration uses backpressure and closes its cursor on completion/cancellation. Streaming errors can interrupt an arbitrary client's response; a streaming client must treat interrupted transfers as failed, not accepted partial exports.
+
+Browser downloads use the same authenticated-header, no-cookie, no-redirect, no-store implementation as report downloads: 60-second deadline, 64 MiB response cap and publication only after the response completes successfully while its owner workspace is still current. Hiding/leaving the collection or disconnecting aborts the download. Larger exports require a trusted authenticated streaming client; no token-bearing URL, plaintext credential script or arbitrary proxy is added. A downloaded file remains sensitive search-interest data and cannot be recalled. Local downloads are not email/push delivery or human-reading evidence.
+
+## Resume workspace locks as a whole
+
+Hiding **Resume & skills**, via `pagehide` or non-visible document state, now unmounts its private workspace: resume draft, confirmed skills, decrypted revision comparison, literal contact candidates, saved-resume recommendations, contact editor, model output and local-provider consent. It displays **Resume workspace locked after hiding**. Merely returning to visibility does not reload private content. **Reload resume workspace after hiding** works only while visible and mounts a new session with fresh saved data and unchecked provider/contact consent. Unsaved drafts are discarded, not persisted to browser storage.
+
+The session-scoped API wrapper checks a generation before dispatch and after each response. An old resume extraction waiting on file reading cannot dispatch after locking; delayed reads, saves, revision loads, recommendations and model responses cannot repopulate the new workspace or trigger a fallback metadata fetch from the old session. Profile changes/unmounts also invalidate that scope. Existing revision-fenced server saves remain unchanged. Hiding or aborting does **not** undo a save/deletion already accepted by the server or recall a model request already dispatched. This is renderer lifecycle protection, not guaranteed cryptographic erasure of browser/OS memory, downloads, screenshots, clipboard contents or all dashboard state.
+
+## Verification and remaining gates
+
+Focused real-replica-set/Chromium tests cover literal punctuation/Unicode/control input, title navigation across more than 200 stored jobs, multi-page matching results, foreign/nonmatching anchors, whole oversized exports, excluded old discovery snapshots, filter-independent downloads, mobile layout, late searches/download cancellation, hidden resume drafts/revisions/consent, stale failure fallback and already accepted save races. They use synthetic personal/job data and loopback traffic, not production employer accounts.
+
+Run affected tests sequentially, then `node C:\Work\Job_Monitor\scripts\verify.mjs` against stable source before creating any fresh archive. Current full verification is `C:\Work\Job_Monitor\.local\verification.json`, with immutable per-invocation evidence referenced inside. Continuation validation/package evidence is retained under fresh `.local/product-continuation-*` paths. Historical three-run acceptance remains `C:\Work\Job_Monitor\.local\three-run-three-block\validation.json` and covers its original source revision, not these changes.
+
+Native clients/platform toolchains/devices, trusted employer-browser integration, supported subscription AI, actual email/push providers and receipts, sustained authorized employer coverage, signing/clean-machine distribution and independent security acceptance remain open in `C:\Work\Job_Monitor\docs\Project-completion.md`. **Local RC complete; full product incomplete.**

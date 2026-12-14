@@ -1,0 +1,249 @@
+<title>DFW Entry-Level Tech Employers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column; summary strip, then a filter bar and a dense list. Three hash views. */
+:root {
+  --bg: #f6f7f5; --panel: #ffffff; --fg: #1d2522; --muted: #5d6b66; --line: #dde3df; --accent: #0f6e63; --accent-soft: #e2f0ec;
+  --tA: #1f7a3d; --tA-bg: #e3f3e7; --tB: #1f5fa8; --tB-bg: #e3edf9; --tC: #8a5a00; --tC-bg: #f7ecd6; --flag: #7a3e9d; --flag-bg: #f1e6f7;
+  --display: "Instrument Sans", "Segoe UI", system-ui, sans-serif; --body: "Inter", "Segoe UI", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --panel: #1a211e; --fg: #e4ebe7; --muted: #94a39d; --line: #2c3632; --accent: #4fc0ad; --accent-soft: #1d3530;
+  --tA: #6fd08f; --tA-bg: #183323; --tB: #7fb2f0; --tB-bg: #182a40; --tC: #e7b75e; --tC-bg: #352a14; --flag: #cf9ef0; --flag-bg: #2e2238; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --panel: #1a211e; --fg: #e4ebe7; --muted: #94a39d; --line: #2c3632; --accent: #4fc0ad; --accent-soft: #1d3530;
+  --tA: #6fd08f; --tA-bg: #183323; --tB: #7fb2f0; --tB-bg: #182a40; --tC: #e7b75e; --tC-bg: #352a14; --flag: #cf9ef0; --flag-bg: #2e2238; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0 }
+h1 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); letter-spacing: -0.01em }
+h2 { font-size: 1.15rem }
+.sub { color: var(--muted); max-width: 70ch; margin: 6px 0 0 }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
+.stat { background: var(--panel); padding: 14px 16px; display: grid; gap: 2px }
+.stat b { font: 600 1.5rem/1.1 var(--mono); font-variant-numeric: tabular-nums }
+.stat span { color: var(--muted); font-size: 12.5px }
+nav { display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap }
+nav a { padding: 9px 14px; color: var(--muted); text-decoration: none; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px }
+nav a[aria-current="page"] { color: var(--fg); border-color: var(--accent) }
+nav a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.filters input[type=search] { flex: 1 1 240px; min-width: 0 }
+input, select { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 7px; padding: 7px 10px }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden }
+.seg button { font: 600 13px var(--body); border: 0; background: var(--panel); color: var(--muted); padding: 7px 11px; cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent) }
+.seg button + button { border-left: 1px solid var(--line) }
+label.chk { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 13px; cursor: pointer }
+.count { color: var(--muted); font-size: 13px; margin-left: auto }
+.list { display: grid; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden }
+.row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 14px; border-top: 1px solid var(--line) }
+.row:first-child { border-top: 0 }
+.tier { font: 600 12px var(--mono); width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center }
+.tier.A { color: var(--tA); background: var(--tA-bg) } .tier.B { color: var(--tB); background: var(--tB-bg) } .tier.C { color: var(--tC); background: var(--tC-bg) }
+.name { font-weight: 600; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; min-width: 0 }
+.name a { color: inherit; text-decoration: none } .name a:hover { text-decoration: underline }
+.dom { font: 12px var(--mono); color: var(--muted) }
+.meta { color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0 }
+.why { font-size: 13px; margin: 3px 0 0; padding: 0; list-style: none; display: grid; gap: 1px; min-width: 0 }
+.why li::before { content: "· "; color: var(--muted) }
+.jobs { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 13px; min-width: 0 }
+.jobs a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere } .jobs a:hover { text-decoration: underline }
+.side { display: grid; gap: 6px; justify-items: end; align-content: start; text-align: right }
+.score { font: 600 13px var(--mono); color: var(--muted) }
+.pill { font: 600 11px var(--body); letter-spacing: 0.03em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap }
+.pill.flag { background: var(--flag-bg); color: var(--flag) }
+.pill.lv { background: var(--tA-bg); color: var(--tA) }
+.btn { font: 600 12.5px var(--body); color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; white-space: nowrap }
+.more { justify-self: center; margin-top: 10px; font: 600 13px var(--body); padding: 8px 16px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0 }
+.bars { display: grid; gap: 6px }
+.bar { display: grid; grid-template-columns: 92px minmax(0, 1fr) 44px; gap: 10px; align-items: center; font-size: 13px }
+.bar i { display: block; height: 10px; border-radius: 3px; background: var(--accent) }
+.bar i.outer { background: var(--muted); opacity: .55 }
+.bar .num { text-align: right; color: var(--muted) }
+table { border-collapse: collapse; width: 100%; font-size: 13px }
+td, th { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line) } th { color: var(--muted); font-weight: 600 }
+td.num, th.num { text-align: right }
+.tblwrap { overflow-x: auto }
+p { margin: 0; max-width: 72ch } .card p + p { margin-top: 2px }
+.muted { color: var(--muted) }
+.empty { padding: 28px; text-align: center; color: var(--muted) }
+@media (max-width: 640px) { .row { grid-template-columns: 30px minmax(0, 1fr) } .side { grid-column: 2; justify-items: start; text-align: left; grid-auto-flow: column; justify-content: start } }
+@media (prefers-reduced-motion: no-preference) { .row { transition: background .15s } .row:hover { background: color-mix(in srgb, var(--accent-soft) 35%, transparent) } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>DFW entry-level tech employers</h1>
+    <p class="sub" id="sub">Employers in the 11-county Dallas–Fort Worth metro (plus Hood, Grayson, Somervell and Navarro) that hire, or have hired, entry-level software, tech and product/project roles, plus remote-US openings.</p>
+  </header>
+  <section class="strip" id="strip" aria-label="Summary"></section>
+  <nav aria-label="Views">
+    <a href="#employers" data-view="employers">Employers</a>
+    <a href="#jobs" data-view="jobs">Entry-level jobs open now</a>
+    <a href="#coverage" data-view="coverage">Coverage &amp; sources</a>
+  </nav>
+
+  <section id="v-employers" data-v="employers" style="display:grid;gap:12px">
+    <div class="filters">
+      <input type="search" id="q" placeholder="Search employer, city or domain" aria-label="Search employers">
+      <div class="seg" role="group" aria-label="Tier" id="tierSeg">
+        <button type="button" data-tier="AB" aria-pressed="true">A + B</button>
+        <button type="button" data-tier="A" aria-pressed="false">A</button>
+        <button type="button" data-tier="B" aria-pressed="false">B</button>
+        <button type="button" data-tier="C" aria-pressed="false">C</button>
+        <button type="button" data-tier="ABC" aria-pressed="false">All</button>
+      </div>
+      <select id="county" aria-label="County"><option value="">All counties</option></select>
+      <label class="chk"><input type="checkbox" id="program"> New-grad / student program</label>
+      <label class="chk"><input type="checkbox" id="openNow"> Jobs open now</label>
+      <label class="chk"><input type="checkbox" id="citizen"> Citizenship / clearance roles</label>
+      <span class="count" id="empCount"></span>
+    </div>
+    <div class="list" id="empList"><div class="empty">Loading employers…</div></div>
+    <button class="more" id="empMore" type="button" hidden>Show 100 more</button>
+  </section>
+
+  <section id="v-jobs" data-v="jobs" style="display:grid;gap:12px" hidden>
+    <div class="filters">
+      <input type="search" id="jq" placeholder="Search title or company" aria-label="Search jobs">
+      <div class="seg" role="group" aria-label="Where" id="whereSeg">
+        <button type="button" data-where="dfw" aria-pressed="true">In DFW</button>
+        <button type="button" data-where="remote" aria-pressed="false">Remote US</button>
+        <button type="button" data-where="all" aria-pressed="false">Both</button>
+      </div>
+      <div class="seg" role="group" aria-label="Role" id="famSeg">
+        <button type="button" data-fam="" aria-pressed="true">All roles</button>
+        <button type="button" data-fam="swe" aria-pressed="false">Software</button>
+        <button type="button" data-fam="pm" aria-pressed="false">Product / project</button>
+        <button type="button" data-fam="tech" aria-pressed="false">Other tech</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="week"> Posted in last 7 days</label>
+      <label class="chk"><input type="checkbox" id="noIntern"> Hide internships</label>
+      <span class="count" id="jobCount"></span>
+    </div>
+    <div class="list" id="jobList"><div class="empty">Loading jobs…</div></div>
+    <button class="more" id="jobMore" type="button" hidden>Show 100 more</button>
+  </section>
+
+  <section id="v-coverage" data-v="coverage" hidden class="two"></section>
+</div>
+
+<script>
+const S = /*SUMMARY*/null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => (n ?? 0).toLocaleString("en-US");
+const safeUrl = u => /^https?:\/\//i.test(u ?? "") ? u : null;
+const LV = { entry: "Entry", intern: "Intern", "entry-by-description": "0–2 yrs", "mid-senior": "Mid/senior", unspecified: "" };
+const updated = new Date(S.at);
+$("#strip").innerHTML = [
+  [S.tiers.A, "Tier A · entry-level jobs or new-grad program"], [S.tiers.B, "Tier B · hires tech/PM in DFW"], [S.tiers.C, "Tier C · likely, with website"],
+  [S.jobs.entryDfw, "Entry-level jobs open in DFW"], [S.jobs.entryRemote, "Entry-level remote-US jobs"], [S.boards.active, "Job boards with openings checked"],
+].map(([v, l]) => `<div class="stat"><b>${fmt(v)}</b><span>${l}</span></div>`).join("");
+$("#sub").insertAdjacentHTML("beforeend", ` <span class="muted">Updated ${updated.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}.</span>`);
+for (const c of S.counties) $("#county").insertAdjacentHTML("beforeend", `<option value="${esc(c.name)}">${esc(c.name)}${c.ring === "outer" ? " (outer)" : ""}</option>`);
+
+// ---- views
+const views = ["employers", "jobs", "coverage"];
+function show() {
+  const v = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "employers";
+  document.querySelectorAll("[data-v]").forEach(el => el.hidden = el.dataset.v !== v);
+  document.querySelectorAll("nav a").forEach(a => a.dataset.view === v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+}
+addEventListener("hashchange", show); show();
+function seg(id, key, onChange) {
+  $(id).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+    $(id).querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); onChange(b.dataset[key]); });
+}
+
+// ---- employers
+let EMP = [], empShown = 100, tierF = "AB";
+function empRow(e) {
+  const flags = [e.j ? `<span class="pill lv">${e.j} entry open</span>` : "", e.cz ? `<span class="pill flag">${e.cz} citizen/clearance</span>` : "", e.lv ? `<span class="pill lv">${e.lv} Level I filings</span>` : ""].join("");
+  const site = safeUrl(e.d ? "https://" + e.d : null), cu = safeUrl(e.cu), ec = safeUrl(e.ec);
+  const jobs = e.sj.filter(x => safeUrl(x[1])).map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a> <span class="muted">${esc(x[2] ?? "")}${LV[x[3]] ? " · " + LV[x[3]] : ""}</span>`).join("<br>");
+  return `<div class="row"><span class="tier ${e.t}" title="Tier ${e.t}">${e.t}</span>
+    <div style="min-width:0"><div class="name">${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${esc(e.n)}</a>` : esc(e.n)}${e.d ? `<span class="dom">${esc(e.d)}</span>` : ""}</div>
+      <div class="meta"><span>${esc([...e.ci, ...e.c.map(c => c + " Co.")].slice(0, 5).join(", "))}</span>${e.emp ? `<span class="num">~${fmt(e.emp)} employees</span>` : ""}${e.loc ? `<span>${e.loc} mapped site${e.loc > 1 ? "s" : ""}</span>` : ""}${e.pl?.length ? `<span>${esc(e.pl.join(", "))}</span>` : ""}</div>
+      <ul class="why">${e.w.map(w => `<li>${esc(w)}</li>`).join("")}</ul>${jobs ? `<div class="jobs">${jobs}</div>` : ""}</div>
+    <div class="side"><span class="score" title="Ranking score">${e.s}</span>${flags}${ec ? `<a class="btn" href="${esc(ec)}" target="_blank" rel="noopener">Early-career program</a>` : ""}${cu ? `<a class="btn" href="${esc(cu)}" target="_blank" rel="noopener">Careers</a>` : ""}</div></div>`;
+}
+function renderEmp() {
+  const q = $("#q").value.trim().toLowerCase(), cty = $("#county").value, open = $("#openNow").checked, cz = $("#citizen").checked, pg = $("#program").checked;
+  const f = EMP.filter(e => tierF.includes(e.t) && (!cty || e.c.includes(cty)) && (!open || e.jt || e.r) && (!cz || e.cz) && (!pg || e.ecp)
+    && (!q || (e.n + " " + (e.d ?? "") + " " + e.ci.join(" ") + " " + e.c.join(" ")).toLowerCase().includes(q)));
+  $("#empCount").textContent = `${fmt(f.length)} employers`;
+  $("#empList").innerHTML = f.length ? f.slice(0, empShown).map(empRow).join("") : `<div class="empty">No employers match these filters. Try “All” tiers or clear the search.</div>`;
+  $("#empMore").hidden = f.length <= empShown;
+}
+seg("#tierSeg", "tier", v => { tierF = v; empShown = 100; renderEmp(); });
+["#q", "#county", "#openNow", "#citizen", "#program"].forEach(s => $(s).addEventListener("input", () => { empShown = 100; renderEmp(); }));
+$("#empMore").addEventListener("click", () => { empShown += 100; renderEmp(); });
+
+// ---- jobs
+let JOBS = [], jobShown = 100, whereF = "dfw", famF = "";
+const ago = iso => { if (!iso) return ""; const d = (Date.now() - new Date(iso)) / 864e5; return isNaN(d) ? "" : d < 1 ? "today" : d < 2 ? "yesterday" : d < 60 ? `${Math.floor(d)} days ago` : new Date(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" }); };
+function jobRow(x) {
+  const u = safeUrl(x.u);
+  return `<div class="row"><span class="tier ${x.city ? "A" : "B"}" title="${x.city ? "DFW" : "Remote US"}">${x.city ? "TX" : "US"}</span>
+    <div style="min-width:0"><div class="name">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.ti)}</a>` : esc(x.ti)}</div>
+      <div class="meta"><span>${esc(x.co)}</span><span>${esc(x.city ? x.city + (x.cty ? ", " + x.cty + " Co." : "") : "Remote (US)")}</span><span>${esc(x.po ?? ago(x.p))}</span></div></div>
+    <div class="side"><span class="pill${x.lv === "intern" ? "" : " lv"}">${LV[x.lv]}</span>${x.cz ? `<span class="pill flag">Citizen/clearance</span>` : ""}</div></div>`;
+}
+// Days since posting: exact date when the platform gives one, else Workday's "Posted N Days Ago" text.
+function ageDays(x) {
+  if (x.p) { const d = (Date.now() - new Date(x.p)) / 864e5; if (!isNaN(d)) return d; }
+  const t = (x.po ?? "").toLowerCase();
+  if (/today/.test(t)) return 0; if (/yesterday/.test(t)) return 1;
+  const m = t.match(/(\d+)\+?\s*days?/); return m ? Number(m[1]) + (/\+/.test(t) ? 1 : 0) : null;
+}
+function renderJobs() {
+  const q = $("#jq").value.trim().toLowerCase(), ni = $("#noIntern").checked, wk = $("#week").checked;
+  const f = JOBS.filter(x => (whereF === "all" || (whereF === "dfw" ? x.city : !x.city)) && (!famF || x.f === famF) && (!ni || x.lv !== "intern")
+    && (!wk || (ageDays(x) ?? 99) <= 7)
+    && (!q || (x.ti + " " + x.co).toLowerCase().includes(q)));
+  $("#jobCount").textContent = `${fmt(f.length)} jobs`;
+  $("#jobList").innerHTML = f.length ? f.slice(0, jobShown).map(jobRow).join("") : `<div class="empty">No open jobs match. Try “Both” or another role.</div>`;
+  $("#jobMore").hidden = f.length <= jobShown;
+}
+seg("#whereSeg", "where", v => { whereF = v; jobShown = 100; renderJobs(); });
+seg("#famSeg", "fam", v => { famF = v; jobShown = 100; renderJobs(); });
+["#jq", "#noIntern", "#week"].forEach(s => $(s).addEventListener("input", () => { jobShown = 100; renderJobs(); }));
+$("#jobMore").addEventListener("click", () => { jobShown += 100; renderJobs(); });
+
+// ---- coverage
+const cv = S.coverage, max = Math.max(1, ...S.countyCounts.map(c => c.ab));
+const lp = (label, x) => `<tr><td>${label}</td><td class="num">${fmt(x.a)}</td><td class="num">${fmt(x.b)}</td><td class="num">${fmt(x.overlap)}</td><td class="num">${x.estimatedTotal ? fmt(x.estimatedTotal) : "–"}</td></tr>`;
+$("#v-coverage").innerHTML = `
+  <div class="card"><h2>Tier A + B employers by county</h2>
+    <div class="bars">${S.countyCounts.map(c => `<div class="bar"><span>${esc(c.name)}</span><i class="${c.ring === "outer" ? "outer" : ""}" style="width:${Math.max(2, 100 * c.ab / max)}%"></i><span class="num">${fmt(c.ab)}</span></div>`).join("")}</div>
+    <p class="muted">Grey bars are the outer-ring counties. An employer with sites in several counties counts in each.</p></div>
+  <div class="card"><h2>How complete is this?</h2>
+    <p>Each pair of independent lists gives an estimate of the total population from how much they overlap. When two lists overlap a lot, few employers are missing.</p>
+    <div class="tblwrap"><table><thead><tr><th>Lists compared</th><th class="num">List 1</th><th class="num">List 2</th><th class="num">Both</th><th class="num">Est. total</th></tr></thead><tbody>
+      ${lp("Open DFW jobs vs H-1B (DFW HQ)", cv.atsDfw_vs_h1b)}${lp("Open DFW jobs vs Wikidata HQ", cv.atsDfw_vs_wikidata)}${lp("H-1B vs Wikidata HQ", cv.h1b_vs_wikidata)}${lp("H-1B vs tech businesses on maps", cv.h1b_vs_mapsTech)}
+    </tbody></table></div>
+    <p class="muted">Name matching between lists is imperfect, which lowers the overlap and inflates the estimate. Read the totals as an upper bound.</p></div>
+  <div class="card"><h2>Sources</h2>
+    <p><b>Open jobs:</b> public job APIs of Workday, Greenhouse, Lever and Ashby boards found in the Common Crawl web archive and on employer careers pages (${fmt(S.boards.polled)} boards checked${S.boards.rateLimited ? `, ${fmt(S.boards.rateLimited)} rate-limited and retried next run` : ""}).</p>
+    <p><b>Maps:</b> Overture Maps places and OpenStreetMap offices, filtered to tech and large-employer categories inside the counties.</p>
+    <p><b>Company records:</b> Wikidata headquarters, employee counts and official websites.</p>
+    <p><b>Past hiring:</b> USCIS H-1B Employer Data Hub (FY2023, employer HQ city) and, once downloaded, Department of Labor H-1B/PERM filings with DFW worksites and wage levels. These show which employers hire junior tech staff here; they say nothing about visas for you.</p></div>
+  <div class="card"><h2>Known gaps</h2>
+    <p>Hiring Cafe is not used: every page sits behind a Cloudflare bot challenge. LinkedIn and Indeed forbid scraping. Most of their listings come from the same job boards checked here.</p>
+    <p>Career sites built on Phenom, Eightfold, Radancy or Avature load jobs with JavaScript, so those employers show a careers link but no open-job count yet.</p>
+    <p>Early-career programs are found by reading each employer's careers site. Sites that build those pages with JavaScript (Fidelity, AT&amp;T, Deloitte, Toyota and others) may show no program link even when they run one.</p>
+    <p>Defense and aerospace employers that hire only US citizens rarely appear in visa data; roles that mention citizenship or clearance are flagged so you can find them.</p>
+    <p>${fmt(S.tierD)} more businesses (tier D) are kept in the data but not listed: banks, insurers, hospitals and manufacturers without other evidence.</p></div>`;
+
+// ---- data
+fetch("employers.json").then(r => r.json()).then(d => { EMP = d; renderEmp(); }).catch(() => $("#empList").innerHTML = `<div class="empty">Employer data did not load. Reload the page.</div>`);
+fetch("jobs.json").then(r => r.json()).then(d => { JOBS = d; renderJobs(); }).catch(() => $("#jobList").innerHTML = `<div class="empty">Job data did not load. Reload the page.</div>`);
+</script>
