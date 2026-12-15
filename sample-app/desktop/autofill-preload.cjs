@@ -6,6 +6,7 @@ const { ipcRenderer } = require("electron");
 jobMonitorAutofill({
   onRun: fn => ipcRenderer.on("autofill:run", () => fn()),
   draft: (question, limit) => ipcRenderer.invoke("autofill:draft", question, limit),
+  letterPdf: text => ipcRenderer.invoke("autofill:letter-pdf", text),
   reviewedPdf: () => ipcRenderer.invoke("autofill:pdf"),
   getData: () => ipcRenderer.invoke("autofill:get"),
   // A real click from the main process: dropdown widgets ignore clicks made by scripts.

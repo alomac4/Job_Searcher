@@ -5,6 +5,13 @@ import { existsSync, statSync } from "node:fs";
 import type { Employer, Job, Report, Resume, Run, SavedJob, Search, Settings, SourceState } from "./types.ts";
 import { DEFAULT_SETTINGS } from "./types.ts";
 
+import { normalizeProjects } from "./resume.ts";
+
+function readResume(r: Resume | null) {
+  if (!r) return null;
+  return { ...r, profile: { ...r.profile, projects: normalizeProjects(r.profile.projects, r.text ?? "") } };
+}
+
 export interface Store {
   getSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
@@ -70,7 +77,7 @@ class FileStore implements Store {
       if (text == null) continue;
       const v = JSON.parse(text);
       // Older sample versions stored settings with criteria/resume text: keep only what still applies.
-      (this.data as any)[k] = k === "settings" ? Object.fromEntries(Object.entries({ tiers: v.tiers ?? v.criteria?.tiers, runBudgetMinutes: v.runBudgetMinutes, lan: v.lan, ai: v.ai, applicant: v.applicant, applicantOverrides: v.applicantOverrides }).filter(([, x]) => x !== undefined)) : v;
+      (this.data as any)[k] = k === "settings" ? Object.fromEntries(Object.entries({ tiers: v.tiers ?? v.criteria?.tiers, runBudgetMinutes: v.runBudgetMinutes, lan: v.lan, ai: v.ai, applicant: v.applicant, applicantOverrides: v.applicantOverrides, searchDefaults:v.searchDefaults, boardUrls:v.boardUrls }).filter(([, x]) => x !== undefined)) : v;
     }
     for (const j of Object.values(this.data.jobs)) j.baseline ??= true; // jobs from before the baseline flag
     this.data.reports = this.data.reports.filter(r => r.searchId);   // reports from before searches existed
@@ -98,7 +105,7 @@ class FileStore implements Store {
   }
   async getSettings() { return mergeSettings(this.data.settings); }
   async saveSettings(s: Settings) { this.data.settings = s; this.touch("settings"); }
-  async getResume() { return this.data.resume; }
+  async getResume() { return readResume(this.data.resume); }
   async saveResume(r: Resume) { this.data.resume = r; this.touch("resume"); }
   async replaceEmployers(list: Employer[]) { this.data.employers = list; this.touch("employers"); }
   async listEmployers() { return this.data.employers; }
@@ -137,7 +144,7 @@ class MongoStore implements Store {
   private put(name: string, id: string, doc: object) { return this.c(name).replaceOne({ _id: id }, doc, { upsert: true }); }
   async getSettings() { return mergeSettings(this.strip(await this.c("settings").findOne({ _id: "settings" }))); }
   async saveSettings(s: Settings) { await this.put("settings", "settings", s); }
-  async getResume() { return this.strip<Resume | null>(await this.c("resume").findOne({ _id: "resume" })); }
+  async getResume() { return readResume(this.strip<Resume | null>(await this.c("resume").findOne({ _id: "resume" }))); }
   async saveResume(r: Resume) { await this.put("resume", "resume", r); }
   async replaceEmployers(list: Employer[]) { await this.c("employers").deleteMany({}); if (list.length) await this.c("employers").insertMany(list.map(e => ({ _id: e.id, ...e }))); }
   async listEmployers() { return this.all<Employer>("employers"); }

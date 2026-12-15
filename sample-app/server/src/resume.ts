@@ -59,6 +59,10 @@ function docxText(data: Buffer): string {
 
 // ---------------------------------------------------------------- parsing
 const HEADINGS: [keyof Sections, RegExp][] = [
+  ["summary",/^(о себе|профиль|цель)$/i], ["experience",/^(опыт работы|опыт|трудовая деятельность)$/i],
+  ["education",/^образование$/i], ["skills",/^(ключевые |профессиональные |технические )?навыки$/i],
+  ["projects",/^(личные |учебные )?проекты$/i], ["certifications",/^(сертификаты|курсы)$/i],
+  ["other",/^(языки|знание языков|достижения|дополнительная информация)$/i],
   ["summary", /^(professional |career )?(summary|profile|objective|about( me)?)$/i],
   ["experience", /^(professional |work |relevant |employment )?(experience|history|employment)( history)?$/i],
   ["education", /^(education|academic background|education (and|&) training)$/i],
@@ -79,7 +83,7 @@ const SCHOOL = /\b(university|college|institute|school|academy|polytechnic)\b|\b
 
 const clean = (s: string) => s.replace(BULLET, "").replace(/\s+/g, " ").trim();
 
-export function parseResume(text: string): ResumeProfile {
+function sections(text: string): Sections {
   const lines = text.split(/\r?\n/).map(l => l.replace(/\s+$/, "")).filter(l => l.trim());
   const sec: Sections = { header: [], summary: [], experience: [], education: [], skills: [], projects: [], certifications: [], other: [] };
   let cur: keyof Sections = "header";
@@ -90,12 +94,49 @@ export function parseResume(text: string): ResumeProfile {
     sec[cur].push(l);
   }
 
+  return sec;
+}
+
+function projectRows(lines: string[]): ResumeProfile["projects"] {
+  const rows: ResumeProfile["projects"] = [];
+  for (const raw of lines) {
+    const line = clean(raw);
+    if (!line) continue;
+    const previous = rows.at(-1);
+    if (previous && /^\s*(?:[•●▪◦‣·]|[-*–]\s)/.test(raw)) {
+      previous.description = [previous.description, line].filter(Boolean).join("\n");
+      continue;
+    }
+    const parts = line.match(/^(.+?)(?:\s+[|–—-]\s+|:\s+)(.+)$/);
+    rows.push({ name: parts?.[1] ?? line, description: parts?.[2] ?? "" });
+  }
+  return rows;
+}
+
+// Recover bullet boundaries only if the user hasn't edited the old flat list.
+export function normalizeProjects(values: unknown, original: string): ResumeProfile["projects"] {
+  if (!Array.isArray(values)) return [];
+  if (values.length && values.every(v => typeof v === "string")) {
+    const lines = sections(original).projects;
+    const flat = lines.map(clean).filter(Boolean);
+    if (flat.length === values.length && flat.every((v,i) => v === values[i])) return projectRows(lines);
+  }
+  return values.flatMap(v => {
+    if (typeof v === "string") return projectRows([v]);
+    const name = typeof v?.name === "string" ? v.name.trim() : "";
+    const description = typeof v?.description === "string" ? v.description.trim() : "";
+    return name || description ? [{name, description}] : [];
+  });
+}
+
+export function parseResume(text: string): ResumeProfile {
+  const sec = sections(text);
   const all = text;
   const email = all.match(/[\w.+-]+@[\w-]+\.[\w.-]+/)?.[0] ?? "";
-  const phone = all.match(/(?:\+1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/)?.[0] ?? "";
+  const phone = all.match(/(?:\+7|(?<!\d)8)[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}(?!\d)/)?.[0] ?? all.match(/(?:\+1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/)?.[0] ?? "";
   const links = [...new Set([...all.matchAll(/\b(?:https?:\/\/)?(?:www\.)?(?:linkedin\.com\/in\/[\w-]+|github\.com\/[\w-]+|[\w-]+\.(?:dev|io|me)(?:\/[\w-]*)?)\/?/gi)].map(m => m[0]))].slice(0, 5);
   const head = sec.header.slice(0, 8);
-  const location = head.join(" | ").match(/\b([A-Z][a-zA-Z.]+(?:\s[A-Z][a-zA-Z.]+)*,\s*(?:[A-Z]{2}|Texas|TX))\b/)?.[1] ?? "";
+  const location = head.join(" | ").match(/(?:город(?: проживания)?|местоположение)\s*:\s*([А-ЯЁа-яё .,-]+)/i)?.[1]?.trim() ?? head.join(" | ").match(/\b([A-Z][a-zA-Z.]+(?:\s[A-Z][a-zA-Z.]+)*,\s*(?:[A-Z]{2}|Texas|TX))\b/)?.[1] ?? "";
   const name = head.map(clean).find(l => /^[A-Z][a-zA-Z'’.-]+(\s+[A-Z][a-zA-Z'’.-]+){1,3}$/.test(l) && !/@|\d/.test(l)) ?? clean(head[0] ?? "").split(/\s*[|•,]\s*/)[0] ?? "";
   const headline = head.map(clean).find(l => l !== name && !/@|\d{3}|linkedin|github/i.test(l) && l.length < 80 && !l.includes(location || "\u0000")) ?? "";
 
@@ -108,7 +149,7 @@ export function parseResume(text: string): ResumeProfile {
     skills,
     experience: parseExperience(sec.experience),
     education: parseEducation(sec.education),
-    projects: sec.projects.map(clean).filter(Boolean),
+    projects: projectRows(sec.projects),
     certifications: sec.certifications.map(clean).filter(Boolean),
     other: sec.other.map(clean).filter(Boolean),
   };
@@ -191,5 +232,5 @@ function setDegree(e: EducationEntry, s: string) {
 /** Text used for keyword comparison: everything the user kept in the profile. */
 export function profileText(p: ResumeProfile): string {
   return [p.headline, p.summary, p.skills.join(", "), ...p.experience.flatMap(x => [x.title, x.company, ...x.bullets]),
-          ...p.education.flatMap(x => [x.degree, x.field, ...x.details]), ...p.projects, ...p.certifications].join("\n");
+          ...p.education.flatMap(x => [x.degree, x.field, ...x.details]), ...p.projects.flatMap(x => [x.name, x.description]), ...p.certifications].join("\n");
 }

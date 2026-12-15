@@ -8,8 +8,12 @@ const data = { firstName:"Jordan", lastName:"Rivera", email:"jordan@example.org"
   needsSponsorship:"no", relocate:"yes", salary:"$65,000", startDate:"2027-06-01" };
 app.whenReady().then(async () => {
   ipcMain.handle("autofill:get", () => data);
-  let drafts=0;
-  ipcMain.handle("autofill:draft", (_,question) => { drafts++; assert.match(question,/Tell us/); return {answer:"Test draft"}; });
+  let drafts=0,letters=0;
+  ipcMain.handle("autofill:letter-pdf",(_,text)=>{
+    assert.equal(text,"Reviewed text");
+    return {pdf:Buffer.from("%PDF-1.7 Cover letter").toString("base64")};
+  });
+  ipcMain.handle("autofill:draft", (_,question) => { if(/Cover letter|Сопроводительное письмо/.test(question)){letters++;return {answer:"Reviewed text"};} drafts++; assert.match(question,/Tell us/); return {answer:"Test draft"}; });
   const w = new BrowserWindow({show:false, webPreferences:{sandbox:true, contextIsolation:true,
     backgroundThrottling:false, preload:join(__dirname,"../build/app/build/autofill.cjs")}});
   const page = w.webContents;
@@ -62,6 +66,51 @@ app.whenReady().then(async () => {
   assert.equal(await page.executeJavaScript('document.querySelector("textarea").value'),"");
   await clickAt(42,-18);
   assert.equal(await page.executeJavaScript('document.querySelector("textarea").value'),"Test draft");
+  data.projects = [{ name:"Tracker",description:"Built reports" },{ name:"Planner",description:"Organized events" }];
+  await page.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent(`
+    <input aria-label="Project name"><textarea aria-label="Project description"></textarea>
+    <fieldset><legend>Project 2</legend><input aria-label="Title"><textarea aria-label="Description"></textarea></fieldset>
+    <input aria-label="Project 3 name"><textarea aria-label="Tell us about a project"></textarea>
+    <input aria-label="Project name" value="Keep">`));
+  await pause();
+  assert.deepEqual(await page.executeJavaScript('[...document.querySelectorAll("input,textarea")].map(e=>e.value)'),
+    ["Tracker","Built reports","Planner","Organized events","","","Keep"]);
+  await page.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent(`
+    <input aria-label="Имя"><input aria-label="Фамилия"><input aria-label="Электронная почта">
+    <input aria-label="Название проекта"><textarea aria-label="Описание проекта"></textarea>
+    <input aria-label="Код подтверждения"><input aria-label="Отчество">`));
+  await pause();
+  assert.deepEqual(await page.executeJavaScript('[...document.querySelectorAll("input,textarea")].map(e=>e.value)'),
+    ["Jordan","Rivera","jordan@example.org","Tracker","Built reports","",""]);
+  await page.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent('<textarea aria-label="Cover letter (optional)"></textarea>'));
+  await pause();
+  assert.equal(letters,0);
+  await clickAt(42,-20);
+  assert.equal(letters,1);
+  assert.equal(await page.executeJavaScript('document.querySelector("textarea").value'),"");
+  await clickAt(42,-20);
+  assert.equal(await page.executeJavaScript('document.querySelector("textarea").value'),"Reviewed text");
+  await page.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent('<textarea required aria-label="Сопроводительное письмо">My own letter</textarea>'));
+  await pause();
+  assert.equal(letters,1);
+  await page.executeJavaScript('document.body.innerHTML=\'<textarea aria-required="true" aria-label="Сопроводительное письмо"></textarea>\'');
+  await new Promise(r=>setTimeout(r,900));
+  assert.equal(letters,2);
+  page.send("autofill:run");
+  await pause();
+  assert.equal(letters,2);
+  assert.equal(await page.executeJavaScript('document.querySelector("textarea").value'),"");
+  await clickAt(42,-20);
+  assert.equal(await page.executeJavaScript('document.querySelector("textarea").value'),"Reviewed text");
+  await page.loadURL("data:text/html;charset=utf-8,"+encodeURIComponent('<input type=file name="resume"><input type=file name="cover_letter" required accept=".pdf">'));
+  await pause();
+  assert.equal(letters,3);
+  assert.equal(await page.executeJavaScript('document.querySelectorAll("input")[1].files.length'),0);
+  const pos=await page.executeJavaScript('document.querySelectorAll("input")[1].nextElementSibling.getBoundingClientRect().toJSON()');
+  for(const type of ["mouseDown","mouseUp"]) page.sendInputEvent({type,x:Math.round(pos.left+55),y:Math.round(pos.bottom-22),button:"left",clickCount:1});
+  await pause();
+  assert.deepEqual(await page.executeJavaScript('[...document.querySelectorAll("input")].map(e=>e.files[0]?.name||"")'),["","Cover-Letter.pdf"]);
+  console.log("Required and optional letters, later steps, reviewed PDF and existing answers passed.");
   data.hasReviewedPdf=true;
   const pdf = Buffer.from("%PDF-1.7\\nReviewed copy");
   ipcMain.handle("autofill:pdf",()=>pdf.toString("base64"));

@@ -1,3 +1,4 @@
+import { ru, t } from "./language.tsx";
 // Talks to the job-search server (inside the desktop app, or on the user's PC for phones).
 // The token arrives in the address (#token=...) and is kept in this device's storage.
 const KEY = "job-monitor-token";
@@ -73,23 +74,25 @@ export function ago(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "—";
   const ms = now - Date.parse(iso); if (Number.isNaN(ms)) return "—";
   const m = Math.round(ms / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m} min ago`;
+  if (m < 1) return t("just now","только что");
+  if (m < 60) return ru?`${m} мин назад`:`${m} min ago`;
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h} h ${m % 60} min ago`;
+  if (h < 24) return ru?`${h} ч назад`:`${h} h ${m % 60} min ago`;
   const d = Math.floor(h / 24);
-  return `${d} day${d > 1 ? "s" : ""} ago`;
+  return ru?`${d} дн. назад`:`${d} day${d > 1 ? "s" : ""} ago`;
 }
 export function inTime(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return "—";
   const m = Math.round((Date.parse(iso) - now) / 60000);
-  if (m <= 0) return "now";
-  if (m < 60) return `in ${m} min`;
-  return new Date(iso).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+  if (m <= 0) return t("now","сейчас");
+  if (m < 60) return ru?`через ${m} мин`:`in ${m} min`;
+  return new Date(iso).toLocaleString(ru?"ru-RU":[], { weekday: "short", hour: "numeric", minute: "2-digit" });
 }
 
 /** Honest posting-time label: exact timestamps get a live "x min ago"; anything else says what is actually known. */
 export function postedLabel(j: { postedAt: string | null; postedPrecision: string; postedText: string | null; firstSeenAt: string }, now: number): string {
+  if(ru) return j.postedPrecision==="exact" ? "Опубликовано "+ago(j.postedAt,now) :
+    (j.postedAt?"Дата публикации · "+j.postedAt.slice(0,10):"Дата не указана")+" · найдено "+ago(j.firstSeenAt,now);
   if (j.postedPrecision === "exact") return `Posted ${ago(j.postedAt, now)}`;
   if (j.postedText) return `${j.postedText} · found ${ago(j.firstSeenAt, now)}`;
   if (j.postedPrecision === "date" && j.postedAt) return `Posted ${new Date(j.postedAt.slice(0, 10) + "T12:00:00").toLocaleDateString()} · found ${ago(j.firstSeenAt, now)}`;

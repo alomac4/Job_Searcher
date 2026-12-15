@@ -24,9 +24,17 @@ function fits(a:Window,b:Window) {
     (!a.seasons.length || a.seasons.some(s=>b.seasons.includes(s)));
 }
 
+// Translate timing expressions only. Leave Russian role names intact.
+function timing(text:string) {
+  return text.replace(/(?<!\p{L})(?:начало работы|дата выхода(?: на работу)?|выход на работу|старт работы|приступить к работе|начать работу|старт)(?:\s+(?:в|с))?(?=[\s:—-]+(?:20\d\d|летом|лето|весной|весна|осенью|осень|зимой|зима))/giu,"start")
+    .replace(/(?<!\p{L})(летом|лето|весной|весна|зимой|зима|осенью|осень)(?=\s+20\d\d)/giu,
+      s=>({л:"summer",в:"spring",з:"winter",о:"fall"}[s[0]!.toLowerCase()]??s))
+    .replace(/(20\d\d)\s+год(?:а|у)?(?!\p{L})/giu,"$1");
+}
 export function parseStart(prompt:string, agentPhrase=""): {roles:string; start?:StartIntent} {
+  prompt=timing(prompt); agentPhrase=timing(agentPhrase);
   const windows:Window[]=[], labels:string[]=[];
-  const strict=/\b(strict(?:ly)?|only|must|required|mandatory)\b/i.test(prompt);
+  const strict=/строго|только|\b(strict(?:ly)?|only|must|required|mandatory)\b/i.test(prompt);
   const add=(phrase:string)=>{
     for (const hit of phrase.matchAll(dates)) { windows.push(parse(hit[0])); labels.push(hit[0]); }
     return " ";
@@ -43,6 +51,7 @@ export function parseStart(prompt:string, agentPhrase=""): {roles:string; start?
         /^\s+(?:graduation|graduates?|class of)\b/i.test(prompt.slice(index+hit.length)) ? hit : add(hit));
   }
   if (!windows.length) return {roles:prompt};
+  roles=roles.replace(/(?<!\p{L})(строго|только)(?!\p{L})/giu," ");
   roles=roles.replace(/\b(new[- ]grad(?:uate)?s?)\s+20\d\d\b/gi,"$1").replace(/\b20\d\d\s+(new[- ]grad(?:uate)?s?)\b/gi,"$1");
   roles=roles.replace(/\b(?:strict(?:ly)?|only|must|mandatory|required|please|that|which|should|will|can|to|date|starting|start)\b/gi," ");
   return {roles,start:{windows,strict,label:labels.join(" or ")}};
@@ -59,7 +68,7 @@ const program=/\b(?:internship|intern|co-op|rotation(?:al)? program|graduate pro
 export function matchStart(title:string,description:string,intent:StartIntent):string|null {
   let inferred:string|null=null, explicit=false;
   for(const [source,text] of [["Title",title],["Description",description || ""]] as const) {
-    const normalized=text.replace(sharedYear,"$1 $3 – $2")
+    const normalized=timing(text).replace(sharedYear,"$1 $3 – $2")
       .replace(/\b(spring|summer|fall|winter|autumn)(?=20\d\d\b)/gi,"$1 ")
       .replace(/\b(20\d\d)(?=spring|summer|fall|winter|autumn)/gi,"$1 ")
       .replace(/\b(spring|summer|fall|winter|autumn)\s+(intern(?:ship)?)\s+(20\d\d)\b/gi,"$1 $3 $2");

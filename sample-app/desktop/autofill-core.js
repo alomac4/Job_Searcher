@@ -5,7 +5,7 @@
 // Greenhouse, Workday's list buttons...) whose label clearly asks for something the user entered in Settings →
 // Application details (name, email, phone, address, links, work authorization...). Multi-page forms are handled by
 // watching the page for new fields.
-// What it never does: submit or press Next, upload files, touch passwords, or infer voluntary answers, fill gender, date of birth or SSN. Fields the user edits or clears are left alone.
+// What it never does: submit or press Next, attach files without review, touch passwords, or infer voluntary answers, fill gender, date of birth or SSN. Fields the user edits or clears are left alone.
 //
 // host = { getData(): Promise<details|null>, click?(x, y): Promise<void> }
 // click() makes a real (trusted) click at viewport CSS pixels: many dropdown widgets ignore script-made events.
@@ -31,11 +31,16 @@ function jobMonitorAutofill(host) {
   for (const t of ["keydown", "input", "mousedown", "paste"]) document.addEventListener(t, e => { if (e.isTrusted && !clickingNow && e.target instanceof Element) userEdited.add(e.target); }, true);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-  const NEVER = /reference\b|emergency contact|referrer|manager.?name|supervisor|password|ssn|social security|date of birth|birth ?date|\bdob\b|gender|sex\b|\brace\b|ethnic|hispanic|veteran|disabilit|pronoun|religio|sexual orientation|signature|captcha|search|keyword|coupon|promo|message|cover letter|comments?\b|why do you|why are you|describe|tell (me|us)|give (me|us) an example/i;
+  const NEVER = /парол|код подтверждения|код из смс|паспорт|снилс|инн\s|поиск|подпис|рекомендател|сопроводительное|reference\b|emergency contact|referrer|manager.?name|supervisor|password|ssn|social security|date of birth|birth ?date|\bdob\b|gender|sex\b|\brace\b|ethnic|hispanic|veteran|disabilit|pronoun|religio|sexual orientation|signature|captcha|search|keyword|coupon|promo|message|cover letter|comments?\b|why do you|why are you|describe|tell (me|us)|give (me|us) an example/i;
 
   const cityState = d => [d.city, d.state].filter(Boolean).join(", ");
   // [label pattern, field key or function(data) -> value]
   const TEXT_RULES = [
+    [/^имя\s*[:*]*\s*(?:\||$)/i,"firstName"], [/^фамилия\s*[:*]*\s*(?:\||$)/i,"lastName"],
+    [/^(?:электронная почта|эл\. почта|адрес электронной почты)\s*[:*]*\s*(?:\||$)/i,"email"],
+    [/^(?:мобильный телефон|номер телефона|телефон)\s*[:*]*\s*(?:\||$)/i,"phone"],
+    [/^город(?: проживания)?\s*[:*]*\s*(?:\||$)/i,"city"], [/^страна(?: проживания)?\s*[:*]*\s*(?:\||$)/i,"country"],
+    [/^почтовый индекс\s*[:*]*\s*(?:\||$)/i,"postalCode"], [/^учебное заведение\s*[:*]*\s*(?:\||$)/i,"school"],
     [/notice period/i, "notice"],
     [/graduation (date|month and year)|date of graduation|expected graduation(?:\s*\*?\s*\||$)/i, "graduation"],
     [/field of study|\bmajor\b/i, "major"],
@@ -136,6 +141,7 @@ function jobMonitorAutofill(host) {
       return {text:data.howHeard, test:s=>/^(?:employer|company|corporate|our|careers?) (?:career[s]? )?(?:website|site|page)$/i.test(clean(s))};
     if (!label || NEVER.test(label)) return null;
     for (const [re, key] of YES_NO_RULES) if (re.test(label)) {
+      if (key === "authorizedUS" && !/\bunited states\b/i.test(label) && !/\bU\.?S\.?A?\b/.test(label)) return null;
       if (ambiguous(label)) return null;
       const v = valueOf(key, data); const t = yesNo(v); return t ? { test: s => t.test(s), text: v === "yes" ? "Yes" : "No" } : null;
     }
@@ -160,8 +166,22 @@ function jobMonitorAutofill(host) {
 
   // Map only visible, already-created rows. Never click Add, Continue or Submit.
   function historyValue(el, label) {
-    const group = el.closest('fieldset,[role="group"],[data-automation-id^="workExperience-"],[data-automation-id^="education-"]');
+    const group = el.closest('fieldset,[role="group"],[data-automation-id^="workExperience-"],[data-automation-id^="education-"],[data-automation-id^="project-"]');
     const heading = group?.querySelector("legend,h2,h3,h4")?.textContent || group?.getAttribute("aria-label") || group?.getAttribute("data-automation-id") || "";
+    const projectGroup = heading.trim().match(/^(?:(?:personal|academic|selected|technical)\s+)?projects?(?:\s*[-#:]*\s*(\d+))?$/i);
+    const projectField = label.split(" | ")[0].trim().replace(/^название проекта/i,"Project name").replace(/^описание проекта/i,"Project description").match(/^(?:(project)\s*[-#:]*\s*(\d+)?\s*)?(name|title|description|summary)(?:\s*#?\s*(\d+))?\s*[:*]*$/i);
+    if (projectField && (projectField[1] || projectGroup)) {
+      const key = /name|title/i.test(projectField[3]) ? "name" : "description";
+      const number = projectField[2] || projectField[4] || projectGroup?.[1];
+      let index = number ? Number(number) - 1 : 0;
+      if (!number) {
+        const fields = [...el.getRootNode().querySelectorAll("input,textarea")].filter(field =>
+          visible(field) && labelFor(field).split(" | ")[0].trim().toLowerCase() === label.split(" | ")[0].trim().toLowerCase() &&
+          (projectField[1] || field.closest("fieldset,[role=group]")?.querySelector("legend,h2,h3,h4")?.textContent === heading));
+        index = Math.max(0, fields.indexOf(el));
+      }
+      return data.projects?.[index]?.[key] || "";
+    }
     const n = heading.match(/(?:work\s*experience|employment|education)\s*[-#:]?\s*(\d+)/i);
     const idx = n ? Math.max(0, Number(n[1])-1) : 0;
     if (/education/i.test(heading) && idx > 0) {
@@ -184,6 +204,105 @@ function jobMonitorAutofill(host) {
     if (work && /^(from|start date)\b/i.test(label)) return job.start;
     if (work && /^(to|end date)\b/i.test(label)) return /present|current/i.test(job.end) ? "" : job.end;
     return work ? "" : null;
+  }
+
+  const letterPattern=/cover[\s-]*letter|letter of (?:interest|motivation|application)|motivation(?:al)? letter|сопроводительн[а-яё]* письм[а-яё]*|мотивационн[а-яё]* письм[а-яё]*/i;
+  const letterBoxes=new WeakMap();
+  let pendingLetter, autoAttempted=false, letterNotice="";
+  function letterField(field) {
+    if (!host.draft || !["textarea","text","file"].includes(field.type) || field.disabled || field.readOnly) return null;
+    const file=field.type==="file";
+    const wrapper=field.closest(".field,.form-group,[data-automation-id^=formField]");
+    const anchor=field.closest("label") || (visible(field)?field:[...(field.labels||[])].find(visible) || wrapper);
+    if(!anchor || !visible(anchor) || (!file && !visible(field))) return null;
+    const label=labelFor(field);
+    const primary=label.split(" | ")[0];
+    const context=wrapper && wrapper.querySelectorAll("input,textarea").length===1 ? clean(wrapper.textContent).slice(0,400) : "";
+    const name=letterPattern.test(primary)?primary:letterPattern.test(label)?label:context;
+    if(!letterPattern.test(name) || /r[eé]sum[eé]|\bcv\b|резюме|portfolio|transcript|password|phone|email|url|link to/i.test(name)) return null;
+    const optional=/optional|not required|необязател|не обязател|по желанию/i.test(name);
+    const required=field.required || field.getAttribute("aria-required")==="true" ||
+      (!optional && (/\*|\brequired\b|обязател/i.test(name.replace(/\*\/\*/g,"")) || wrapper?.classList.contains("required")));
+    const supported=!file || !field.accept || /pdf|\*\/\*/i.test(field.accept);
+    const ru=/письм/i.test(name);
+    return {anchor,file,ru,supported,question:ru?"Сопроводительное письмо":"Cover letter",
+      state:required?"required":optional?"optional":"unspecified"};
+  }
+  function offerLetter(field,info) {
+    const {file,ru,supported,question,state,anchor}=info;
+    const label=labelFor(field);
+    const previous=letterBoxes.get(field);
+    if(previous?.box.isConnected) {
+      if(!field.value && previous.state===state && previous.label===label && previous.supported===supported) return;
+      previous.box.remove();
+    }
+    if(field.value || field.files?.length || userEdited.has(field)) return;
+    const box=document.createElement("div");
+    box.style.cssText="display:block;clear:both;width:100%;margin:8px 0";
+    const root=box.attachShadow({mode:"closed"});
+    root.innerHTML='<style>section{font:14px/1.5 system-ui;background:#f4f7ff;color:#172e54;padding:12px;border:1px solid #b6c7e3;border-radius:12px}strong,span{display:block}button,textarea{font:inherit}button{border:0;background:#1d5199;color:white;padding:6px 12px;border-radius:18px;cursor:pointer;margin:6px 8px 0 0}button:disabled{opacity:.6}textarea{display:block;width:100%;box-sizing:border-box;min-height:14em;margin-top:8px;color:#151515;background:white;padding:8px}</style><section><strong></strong><span role="status"></span><button type="button"></button></section>';
+    const panel=root.querySelector("section"), status=root.querySelector("span"), button=root.querySelector("button");
+    const title=question+" · "+(ru?{required:"обязательно",optional:"по желанию",unspecified:"обязательность не указана"}[state]:
+      {required:"required",optional:"optional",unspecified:"requirement unclear"}[state]);
+    root.querySelector("strong").textContent=title;
+    button.textContent=ru?"Создать письмо":"Generate cover letter";
+    letterBoxes.set(field,{box,state,label,supported});
+    anchor.after(box);
+    function valid(){
+      return box.isConnected && field.isConnected && !field.value && !field.files?.length && !userEdited.has(field) &&
+        labelFor(field)===label && letterField(field)?.supported===supported && (field.type==="file")===file;
+    }
+    async function generate() {
+      if(!valid()||button.disabled) return;
+      button.disabled=true;
+      status.textContent=ru?"Подготовка письма…":"Drafting from your saved posting and resume…";
+      try{
+        pendingLetter??=host.draft(question,file?-1:field.maxLength);
+        const result=await pendingLetter;
+        if(!valid()){box.remove();return;}
+        if(!result?.answer) throw Error(result?.error||"No letter returned.");
+        button.remove();
+        const review=document.createElement("textarea");
+        review.setAttribute("aria-label",question);
+        review.value=result.answer;
+        const use=document.createElement("button"), cancel=document.createElement("button");
+        use.type=cancel.type="button";
+        use.textContent=!supported?(ru?"Выделить текст":"Select text"):file?(ru?"Прикрепить PDF":"Attach reviewed PDF"):(ru?"Вставить письмо":"Insert letter");
+        cancel.textContent=ru?"Отменить":"Discard";
+        status.textContent=(result.target?result.target+" · ":"")+(result.titleOnly?(ru?"Нет описания вакансии. ":"Only the job title and company were available. "):"")+
+          (!supported?(ru?"Скопируйте текст в документ нужного формата.":"PDF not accepted. Copy into an accepted document format."):
+          file?(ru?"Проверьте письмо. Прикрепление может сразу отправить файл работодателю.":"Review first. Attaching may upload the file to the employer immediately."):
+          (ru?"Проверьте и отредактируйте текст.":"Review the facts and edit before inserting."));
+        panel.append(review,use,cancel);
+        cancel.onclick=e=>{if(e.isTrusted){pendingLetter=null;panel.replaceChildren(root.querySelector("strong"),status,button);status.textContent="";button.disabled=false;}};
+        use.onclick=async e=>{
+          if(!e.isTrusted||!valid()||!review.value.trim()||use.disabled) return;
+          if(!supported){review.select();return;}
+          const value=review.value.trim();
+          if(!file) {
+            if(field.maxLength>0 && value.length>field.maxLength){status.textContent=(ru?"Максимум символов — ":"Maximum characters · ")+field.maxLength;return;}
+            userEdited.add(field); setValue(field,value); box.remove(); schedule();return;
+          }
+          use.disabled=cancel.disabled=review.disabled=true;
+          try{
+            const rendered=await host.letterPdf(value);
+            if(!valid()) {box.remove();return;}
+            if(!rendered?.pdf) throw Error(rendered?.error||"Could not prepare PDF.");
+            const transfer=new DataTransfer();
+            transfer.items.add(new File([Uint8Array.from(atob(rendered.pdf),c=>c.charCodeAt(0))],"Cover-Letter.pdf",{type:"application/pdf"}));
+            field.files=transfer.files;
+            if(!field.files.length) throw Error("The file control rejected the PDF.");
+            userEdited.add(field);
+            field.dispatchEvent(new Event("input",{bubbles:true,composed:true}));
+            field.dispatchEvent(new Event("change",{bubbles:true,composed:true}));
+            panel.textContent=ru?"Файл выбран. Проверьте загрузку.":"Cover-Letter.pdf selected. Check the upload confirmation.";
+            schedule();
+          }catch(error){status.textContent=error.message;use.disabled=cancel.disabled=review.disabled=false;}
+        };
+      }catch(error){pendingLetter=null;status.textContent=error.message;button.disabled=false;}
+    }
+    button.onclick=e=>{if(e.isTrusted) void generate();};
+    if(state==="required" && !autoAttempted) {autoAttempted=true;void generate();}
   }
 
   const drafts = new WeakMap();
@@ -384,11 +503,20 @@ function jobMonitorAutofill(host) {
   async function fillAll() {
     if (!data || busy) return;
     busy = true;
-    const before = filledCount;
+    const before = filledCount, previousNotice=letterNotice;
+    letterNotice="";
     try {
       embeddedForms();
       for (const root of formRoots()) {
         for (const field of root.querySelectorAll("input,textarea")) {
+          const letter=letterField(field);
+          if(letter) {
+            if(!field.value && !userEdited.has(field)) {
+              if(!letterNotice || letter.state==="required") letterNotice=letter.question+" · "+(letter.ru?(letter.state==="required"?"обязательно":"проверьте поле"):letter.state)+". ";
+              offerLetter(field,letter);
+            }
+            continue;
+          }
           if (["radio","checkbox","file","hidden","password"].includes(field.type)) continue;
           try { fillText(field); offerDraft(field); } catch (error) { log(error); }
         }
@@ -400,7 +528,7 @@ function jobMonitorAutofill(host) {
       }
     } finally { busy = false; }
     if (dirty) { dirty = false; schedule(); } // the page changed while we were busy (hydration, next step...)
-    if (filledCount !== before || !document.getElementById("job-monitor-autofill")) banner();
+    if (previousNotice!==letterNotice || filledCount !== before || !document.getElementById("job-monitor-autofill")) banner();
   }
 
   async function attachReviewed(event, status) {
@@ -409,7 +537,7 @@ function jobMonitorAutofill(host) {
     const matches = controls.filter(el=>{
       const context = labelFor(el) + " " + clean(el.closest("label,.field,.form-group,[data-automation-id^=formField]")?.textContent).slice(0,160);
       return !el.disabled && (!el.accept || /pdf|\*\/\*/i.test(el.accept)) &&
-        /r[eé]sum[eé]|\bcv\b|curriculum vitae/i.test(context) && !/cover.?letter|transcript|photo|portfolio/i.test(context);
+        /r[eé]sum[eé]|\bcv\b|curriculum vitae/i.test(context) && !letterPattern.test(context) && !/transcript|photo|portfolio/i.test(context);
     });
     if (matches.length !== 1) {
       status.textContent = "Find the resume upload step and try again. If the field is unclear, use Download PDF and upload it manually.";
@@ -452,7 +580,7 @@ function jobMonitorAutofill(host) {
       }
       document.documentElement.appendChild(el);
     }
-    el._t.textContent = `${filledCount ? `Filled ${filledCount} field${filledCount === 1 ? "" : "s"} (outlined in blue).` : "No matching empty fields on this page yet."} Check every answer and attach your resume yourself. Job Monitor never submits for you.`;
+    el._t.textContent = letterNotice + `${filledCount ? `Filled ${filledCount} field${filledCount === 1 ? "" : "s"} (outlined in blue).` : "No matching empty fields on this page yet."} Check every answer and attach your resume yourself. Job Monitor never submits for you.`;
   }
 
   let timer = null;
@@ -480,7 +608,7 @@ function jobMonitorAutofill(host) {
     if (watching) return fillAll();
     watching = true;
     new MutationObserver(m => { if (m.some(r => !(r.target instanceof Element && r.target.closest?.("#job-monitor-autofill")))) { if (busy) dirty = true; else schedule(); } })
-      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "disabled", "aria-label", "aria-labelledby", "class", "style"] });
+      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "disabled", "required", "aria-required", "accept", "aria-label", "aria-labelledby", "class", "style"] });
     banner();
     await fillAll();
     setInterval(() => {

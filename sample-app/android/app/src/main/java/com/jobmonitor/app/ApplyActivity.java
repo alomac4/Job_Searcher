@@ -140,6 +140,26 @@ public class ApplyActivity extends WebActivity {
           .setPositiveButton("Attach",(d,i)->sendResume(page,reviewedPdf)).show();
       });
     }
+    @JavascriptInterface public void letterPdf(String text) {
+      if (text == null || text.length()>5000) return;
+      runOnUiThread(()->{
+        if (pending || script==null || web.getUrl()==null || !web.getUrl().startsWith("https://")) return;
+        pending=true;
+        int page=generation;
+        new AlertDialog.Builder(ApplyActivity.this).setTitle("Attach cover letter?")
+          .setMessage("Prepare Cover-Letter.pdf on your PC for " + Uri.parse(web.getUrl()).getHost() + "?\n\n" + text)
+          .setNegativeButton("Cancel",(d,i)->finishDraft(page,"{\"error\":\"Cancelled\"}"))
+          .setOnCancelListener(d->finishDraft(page,"{\"error\":\"Cancelled\"}"))
+          .setPositiveButton("Attach",(d,i)->new Thread(()->{
+            try {
+              String result=request("cover-letter/pdf",new JSONObject().put("text",text));
+              runOnUiThread(()->finishDraft(page,result));
+            } catch(Exception ex) {
+              runOnUiThread(()->finishDraft(page,"{\"error\":\"Check PC connection and shorten the letter to one page.\"}"));
+            }
+          }).start()).show();
+      });
+    }
     private void sendResume(int page, String pdf) {
       if (page == generation && !isDestroyed()) web.evaluateJavascript("window.__jmResume && window.__jmResume(" + (pdf == null ? "null" : JSONObject.quote(pdf)) + ")",null);
     }

@@ -1,3 +1,4 @@
+import { letterPdf } from "./letter.ts";
 import { applicationEducation } from "./resume.ts";
 // HTTP API + scheduler. Runs inside the desktop app (Electron main process) or on its own; phones on the home network
 // can connect to the same server when "Allow devices on my home network" is on.
@@ -10,11 +11,12 @@ import { networkInterfaces } from "node:os";
 import { DATA_DIR, PORT, RESEARCH_DIR, WEB_DIST } from "./config.ts";
 import { openStore, type Protect, type Store } from "./store.ts";
 import { estimate, freshMatches, plan, runMonitor, toReportJob } from "./monitor.ts";
-import { interpretPrompt, jobMatches } from "./prompt.ts";
-import { extractText, parseResume } from "./resume.ts";
-import { importResearch } from "./import.ts";
+import { effectiveLevels, interpretPrompt, jobMatches } from "./prompt.ts";
+import { extractText, normalizeProjects, parseResume } from "./resume.ts";
+import { boardEmployer } from "./boards.ts";
+import { importResearch, starterBoards } from "./import.ts";
 import { places } from "./classify.ts";
-import { DEFAULT_AI, PROVIDERS, expandTitles, findClaudeCode, findCodex, type Expansion, type Secrets } from "./ai.ts";
+import { DEFAULT_AI, PROVIDERS, localBase, localModels, expandTitles, findClaudeCode, findCodex, type Expansion, type Secrets } from "./ai.ts";
 import { scoreBatch } from "./fit-queue.ts";
 import { githubProjects, prepare, tailorInput } from "./tailor.ts";
 import { draftApplicationAnswer, rankProjects } from "./ai.ts";
@@ -37,21 +39,24 @@ const strList = (x: unknown, max: number) => Array.isArray(x) ? x.filter(v => ty
 function validExpansion(e: any): Expansion | null {
   if (!e || typeof e !== "object") return null;
   return { startPhrase: typeof e.startPhrase === "string" ? e.startPhrase.slice(0,120) : "", same: strList(e.same, 80), adjacent: strList(e.adjacent, 30), exclude: strList(e.exclude, 40), useAdjacent: !!e.useAdjacent,
-           source: ["claude-code", "claude-api", "codex", "ollama", "built-in"].includes(e.source) ? e.source : "built-in", model: typeof e.model === "string" ? e.model : null,
+           source: ["claude-code", "claude-api", "codex", "ollama", "local-openai", "built-in"].includes(e.source) ? e.source : "built-in", model: typeof e.model === "string" ? e.model : null,
            note: String(e.note ?? "").slice(0, 300), generatedAt: typeof e.generatedAt === "string" ? e.generatedAt : new Date().toISOString(), ...(e.error ? { error: String(e.error).slice(0, 500) } : {}) };
 }
 
+const markets=["boards","hh","trudvsem","both"];
 function validSpec(b: any): SearchSpec | string {
-  const s: SearchSpec = { ...DEFAULT_SEARCH, ...b, location: { ...DEFAULT_SEARCH.location, ...b?.location } };
-  if (typeof s.prompt !== "string" || !s.prompt.trim()) return "Describe the roles you want, e.g. “entry level software engineer, data analyst”.";
+  const s: SearchSpec = { ...DEFAULT_SEARCH, ...b, location: b?.location ?? DEFAULT_SEARCH.location };
+  if (typeof s.prompt !== "string" || !s.prompt.trim()) return "Enter a job title or “Any role”.";
   if (!Array.isArray(s.levels) || !s.levels.length) return "Choose at least one experience level.";
-  if (!s.location.dfw && !s.location.remoteUS) return "Choose Dallas–Fort Worth, remote US, or both.";
+  if (s.location.mode == null ? !s.location.dfw && !s.location.remoteUS : !["any","remote","onsite","hybrid"].includes(s.location.mode??"")) return "Choose a location mode.";
   if (!Number.isInteger(s.intervalMinutes) || s.intervalMinutes < 15 || s.intervalMinutes > 10080) return "Run it every 15 minutes to 7 days.";
   if (!(s.postedWithinHours >= 1 && s.postedWithinHours <= 720)) return "The time period must be 1 hour to 30 days.";
   if (s.startDate != null && (typeof s.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s.startDate)
     || !Number.isFinite(Date.parse(s.startDate)) || new Date(s.startDate).toISOString().slice(0, 10) !== s.startDate
     || Date.parse(s.startDate) > Date.now())) return "Choose a valid start date through today (UTC).";
-  return { startDate: s.startDate ?? null, autoFit: s.autoFit === true, prompt: s.prompt.trim().slice(0, 500), levels: s.levels, location: { dfw: !!s.location.dfw, remoteUS: !!s.location.remoteUS, cities: (s.location.cities ?? []).slice(0, 50) },
+  if (!markets.includes(s.market??"boards")) return "Invalid job source";
+  const parsed=interpretPrompt(s.prompt,validExpansion(s.expansion));
+  return { experienceTerms:strList(s.experienceTerms,30), manualLevels:s.manualLevels===true || (s.manualLevels==null && s.levels.length!==5), market:s.market??"boards", startDate: s.startDate ?? null, autoFit: s.autoFit === true, prompt: s.prompt.trim().slice(0, 500), levels: effectiveLevels(s,parsed), location: { mode:s.location.mode, dfw: !!s.location.dfw, remoteUS: !!s.location.remoteUS, cities: strList(s.location.cities,50) },
            postedWithinHours: s.postedWithinHours, intervalMinutes: s.intervalMinutes, hideCitizenship: !!s.hideCitizenship, expansion: validExpansion(b?.expansion) };
 }
 const nameFor = (prompt: string) => prompt.replace(/\s+/g, " ").trim().slice(0, 60);
@@ -67,16 +72,18 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   const host = opts.host ?? (process.env.HOST ?? (settings0.lan || process.argv.includes("--lan") ? "0.0.0.0" : "127.0.0.1"));
   const port = opts.port ?? PORT;
   const secrets: Secrets | null = opts.secrets ?? null;
+  const storedHh = await secrets?.get("hh-api");
+  let hh: import("./russia.ts").HhAuth | undefined = storedHh ? JSON.parse(storedHh) : undefined;
   const expand = async (prompt: string) => expandTitles(prompt, (await store.getResume())?.profile ?? null, (await store.getSettings()).ai, secrets, dataDir);
 
   // First start: load the employer research automatically when it is next to the app.
   if (!(await store.listEmployers()).length && existsSync(`${RESEARCH_DIR}/employers.json`)) {
     await importResearch(RESEARCH_DIR, dataDir, new Set(settings0.tiers), store);
-  }
+  } else if (!(await store.listEmployers()).length) await store.replaceEmployers(starterBoards());
 
   // ---------------------------------------------------------------- events (server-sent; read with fetch so the token stays in a header)
-  const listeners = new Set<(data: string) => void>();
-  const emit = (e: object) => { const s = `data: ${JSON.stringify(e)}\n\n`; for (const l of listeners) l(s); };
+  const listeners = new Map<(data: string) => void, () => void>();
+  const emit = (e: object) => { const s = `data: ${JSON.stringify(e)}\n\n`; for (const l of listeners.keys()) l(s); };
 
   // ---------------------------------------------------------------- runs + schedule
   let current: Promise<Run> | null = null, currentRun: Run | null = null, progress: object | null = null;
@@ -100,7 +107,7 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   const startRun = (trigger: Run["trigger"], searches: Search[]) => {
     if (current) { searches.forEach(s => pending.add(s.id)); return false; }
     activeIds = new Set(searches.map(s => s.id));
-    current = runMonitor(store, { trigger, searches, cacheDir: `${dataDir}/site-cache`, emit: e => {
+    current = runMonitor(store, { hh, trigger, searches, cacheDir: `${dataDir}/site-cache`, emit: e => {
       if (e.type === "run-started" || e.type === "run-finished") currentRun = e.type === "run-started" ? (e as any).run : null;
       if (e.type === "run-progress") progress = e; if (e.type === "run-finished") progress = null;
       emit(e);
@@ -155,24 +162,69 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   app.get("/api/status", async req => {
     const [settings, employers, runs, resume] = await Promise.all([store.getSettings(), store.listEmployers(), store.runs(), store.getResume()]);
     const planned = await plan(store, settings);
-    return { store: storeKind, hasResume: !!resume, employers: employers.length, sources: planned.length,
+    const states=await store.sourceStates();
+    const sourceNotes=Object.fromEntries(["trudvsem","hh"].map(k=>[k,states.get(k+":ru")?.note??null]));
+    return { hhReady:!!hh, sourceNotes, store: storeKind, hasResume: !!resume, employers: new Set(planned.map(p=>p.employer.id)).size, searchDefaults: settings.searchDefaults, sources: planned.length,
              sourceStatus: planned.reduce<Record<string, number>>((m, p) => { const k = p.state?.status ?? "never read"; m[k] = (m[k] ?? 0) + 1; return m; }, {}),
              estimate: estimate(planned, settings.runBudgetMinutes), running: currentRun, progress, lastRun: runs.find(r => r.status !== "running") ?? null,
              researchDir: RESEARCH_DIR, lan: settings.lan, listeningOnLan: host === "0.0.0.0", lanUrls: lanUrls(),
              applicantReviewed: !!settings.applicantOverrides, autofill: !!opts.openApply && fromThisPc(req), thisPc: fromThisPc(req),
-             ai: { provider: settings.ai.provider, claudeCode: findClaudeCode(settings.ai.claudeCodePath), codex: findCodex(settings.ai.codexPath),
+             ai: { configured: !!settings.ai.configured, provider: settings.ai.provider, claudeCode: findClaudeCode(settings.ai.claudeCodePath), codex: findCodex(settings.ai.codexPath),
                    hasApiKey: !!((await secrets?.get("anthropic-api-key")) ?? process.env.ANTHROPIC_API_KEY), canStoreKey: !!secrets } };
+  });
+  app.get("/api/ai", async () => ({...DEFAULT_AI,...(await store.getSettings()).ai}));
+  app.post<{Body:{provider:string;address:string}}>("/api/ai/models", async (req,reply)=>{
+    const {provider,address}=req.body??{};
+    if ((provider!=="ollama" && provider!=="local-openai") || typeof address!=="string" || address.length>300)
+      return reply.code(400).send({error:"Choose a local server and enter its address."});
+    try { return {models:await localModels(provider,address)}; }
+    catch(e){return reply.code(400).send({error:(e as Error).message});}
+  });
+  app.put<{Body:{token:string|null;email:string}}>("/api/hh", async (req,reply)=>{
+    if(!fromThisPc(req)||!secrets) return reply.code(403).send({error:"Настройте доступ на ПК / Use the desktop app"});
+    const {token,email}=req.body??{};
+    if(token!==null && (typeof token!=="string" || !/^[\x21-\x7e]{8,4096}$/.test(token) || typeof email!=="string" || !/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(email)))
+      return reply.code(400).send({error:"Проверьте токен и почту / Check token and email"});
+    const next=token?{token,email}:undefined;
+    await secrets.set("hh-api",next?JSON.stringify(next):null);
+    hh=next;
+    return {hhReady:!!hh};
   });
   app.get("/api/settings", async () => store.getSettings());
   app.put<{ Body: Partial<Settings> }>("/api/settings", async (req, reply) => {
     const s = await store.getSettings(), b = req.body ?? {};
     const ai = { ...DEFAULT_AI, ...s.ai, ...b.ai };
     if (!PROVIDERS.includes(ai.provider)) return reply.code(400).send({ error: "Unknown AI provider." });
-    if (ai.ollamaUrl && !/^https?:\/\/\S+$/.test(ai.ollamaUrl)) return reply.code(400).send({ error: "The Ollama address must start with http://" });
-    const next: Settings = { tiers: Array.isArray(b.tiers) && b.tiers.length ? b.tiers.filter(t => /^[ABC]$/.test(t)) : s.tiers,
+    if (ai.provider==="ollama" || ai.provider==="local-openai") {
+      const ollama=ai.provider==="ollama";
+      const model=ollama?ai.ollamaModel:ai.localModel;
+      const address=ollama?ai.ollamaUrl:ai.localUrl;
+      if (typeof model!=="string" || !model.trim() || model.length>300 || typeof address!=="string" || address.length>300)
+        return reply.code(400).send({error:"Enter a local server address and model name."});
+      try { localBase(address,ai.provider); }
+      catch(e){return reply.code(400).send({error:(e as Error).message});}
+    }
+    const boardUrls=b.boardUrls??s.boardUrls??[];
+    if (!Array.isArray(boardUrls) || boardUrls.length>500) return reply.code(400).send({error:"Provide up to 500 employer board URLs."});
+    const boards:string[]=[];
+    for (const [i,address] of boardUrls.entries()) {
+      try {
+        boardEmployer(address);
+        const u=new URL(address);
+        boards.push(u.origin+"/"+u.pathname.split("/").filter(Boolean)[0]);
+      } catch {return reply.code(400).send({error:"Unsupported employer board on line "+(i+1)+". Use an HTTPS board link from a listed provider."});}
+    }
+    const defaults=b.searchDefaults??s.searchDefaults;
+    if(defaults && !["any","onsite","hybrid","remote"].includes(defaults.mode)) return reply.code(400).send({error:"Choose a work arrangement."});
+    if(!markets.includes(defaults?.market??"boards")) return reply.code(400).send({error:"Invalid job source"});
+    const next: Settings = { boardUrls:[...new Set(boards)],
+                             searchDefaults:defaults && {market:defaults.market??"boards",prompt:String(defaults.prompt??"").trim().slice(0,500),mode:defaults.mode,cities:strList(defaults.cities,50)},
+                             tiers: Array.isArray(b.tiers) && b.tiers.length ? b.tiers.filter(t => /^[ABC]$/.test(t)) : s.tiers,
                              runBudgetMinutes: b.runBudgetMinutes ?? s.runBudgetMinutes, lan: b.lan ?? s.lan,
                              applicant: s.applicant, applicantOverrides: s.applicantOverrides,
-                             ai: { provider: ai.provider, claudeCodePath: String(ai.claudeCodePath ?? "").slice(0, 500), codexPath: String(ai.codexPath ?? "").slice(0, 500), ollamaUrl: String(ai.ollamaUrl).slice(0, 200), ollamaModel: String(ai.ollamaModel).slice(0, 100) } };
+                             ai: { provider: ai.provider, configured:ai.configured===true,
+                               localUrl:String(ai.localUrl??"").trim().slice(0,300),localModel:String(ai.localModel??"").trim().slice(0,300),
+                               claudeCodePath: String(ai.claudeCodePath ?? "").slice(0, 500), codexPath: String(ai.codexPath ?? "").slice(0, 500), ollamaUrl: String(ai.ollamaUrl).trim().slice(0, 300), ollamaModel: String(ai.ollamaModel).trim().slice(0, 300) } };
     if (!(next.runBudgetMinutes >= 1 && next.runBudgetMinutes <= 240)) return reply.code(400).send({ error: "Run time limit must be 1–240 minutes." });
     await store.saveSettings(next);
     return { ...next, restartNeeded: next.lan !== (host === "0.0.0.0") };
@@ -246,6 +298,7 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
     const prev = await store.getResume(), now = new Date().toISOString();
     const r: Resume = { fileName: b.fileName ?? prev?.fileName ?? "", text: String(b.text ?? prev?.text ?? "").slice(0, 300000), profile: b.profile,
                         importedAt: prev && prev.fileName === b.fileName ? prev.importedAt : now, updatedAt: now };
+    r.profile = { ...r.profile, projects: normalizeProjects(r.profile.projects, r.text) };
     if (b.originalPdf && b.originalPdf.length <= 999990 && b.originalPdf.startsWith("JVBERi") &&
         (await extractText("original.pdf", Buffer.from(b.originalPdf,"base64"))).trim() === r.text.trim()) r.originalPdf=b.originalPdf;
     else if (prev?.text === r.text && prev.originalPdf) r.originalPdf=prev.originalPdf;
@@ -256,7 +309,8 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   // ---- searches
   const searchView = async (s: Search) => {
     const reps = (await store.reports()).filter(r => r.searchId === s.id);
-    return { ...s, interpretation: interpretPrompt(s.prompt, s.expansion).summary, nextRunAt: nextRunAt(s) && new Date(nextRunAt(s)!).toISOString(),
+    const intent=interpretPrompt(s.prompt,s.expansion);
+    return { ...s, levels:effectiveLevels(s,intent), interpretation: intent.summary, nextRunAt: nextRunAt(s) && new Date(nextRunAt(s)!).toISOString(),
              reports: reps.length, jobsFound: reps.reduce((n, r) => n + r.jobs.length, 0), lastReport: reps[0] ? { id: reps[0].id, createdAt: reps[0].createdAt, jobs: reps[0].jobs.length,
                pendingScores: reps[0].spec.autoFit ? reps[0].jobs.filter(j => !j.fit).length : 0 } : null,
              running: activeIds.has(s.id), queued: pending.has(s.id) };
@@ -274,6 +328,7 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   });
   app.post<{ Body: SearchSpec & { name?: string } }>("/api/searches", async (req, reply) => {
     const spec = validSpec(req.body); if (typeof spec === "string") return reply.code(400).send({ error: spec });
+    if ((spec.market==="hh" || spec.market==="both") && !hh) return reply.code(400).send({error:"hh.ru · Настройте доступ в настройках / Set up access in Settings"});
     const now = new Date().toISOString();
     // No wordings from the form: the agent writes them now, so the first run already uses them.
     if (!spec.expansion) spec.expansion = await expand(spec.prompt);
@@ -353,9 +408,15 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   async function fillProfile() {
     const { values } = await applicationProfile(await store.getSettings());
     const p = (await store.getResume())?.profile;
-    return { ...values, workHistory: p?.experience?.slice(0, 10) ?? [], schools: p?.education?.slice(0, 8).map(applicationEducation) ?? [] };
+    return { ...values, projects: p?.projects ?? [], workHistory: p?.experience?.slice(0, 10) ?? [], schools: p?.education?.slice(0, 8).map(applicationEducation) ?? [] };
   }
   app.get("/api/applicant", () => fillProfile());
+  app.post<{Body:{text:string}}>("/api/cover-letter/pdf",async(req,reply)=>{
+    const text=req.body?.text;
+    if(typeof text!=="string"||!text.trim()||text.length>5000) return reply.code(400).send({error:"Use 1 to 5000 characters."});
+    try {return {pdf:await letterPdf(text)};}
+    catch(e){return reply.code(422).send({error:(e as Error).message});}
+  });
   app.post<{Body: { question: string; url: string; limit?: number }}>("/api/application-answer", async (req, reply) => {
     const { question, url, limit } = req.body ?? {};
     if (typeof question !== "string" || !question.trim() || question.length > 1200 || typeof url !== "string" ||
@@ -365,10 +426,14 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
     if (!profile) return reply.code(400).send({error:"Save your resume in Job Monitor first."});
     const job = Array.from((await store.jobs()).values()).find(j => j.url === url);
     const posting = job ? [job.title,job.company,job.description].join("\n") : "";
-    const max = Number.isInteger(limit) && limit! > 0 ? Math.min(3000, limit!) : 1200;
+    const letter=/^(?:Cover letter|Сопроводительное письмо)$/i.test(question.trim());
+    if(letter && !job) return reply.code(400).send({error:"Open the saved job in Job Monitor to generate a tailored cover letter."});
+    const signature=letter && profile.name?.trim() ? "\n"+profile.name.trim() : "";
+    const max = (Number.isInteger(limit) && limit! > 0 ? Math.min(3000, limit!) : letter ? 2000 : 1200)-signature.length;
+    if(letter && max<60) return reply.code(400).send({error:"This field is too short for a letter."});
     const draft = await draftApplicationAnswer(question.trim(), max, posting, profile, (await store.getSettings()).ai, secrets, dataDir);
     if (!draft.data?.answer.trim()) return reply.code(503).send({error:"No draft returned. Check your AI provider in Job Monitor settings."});
-    return {answer:draft.data.answer.trim(), model:draft.model};
+    return {answer:draft.data.answer.trim()+signature, model:draft.model, ...(letter?{target:job!.title+" · "+job!.company, titleOnly:!job!.description?.trim()}:{})};
   });
   app.put<{ Body: Partial<Applicant> }>("/api/applicant", async req => {
     const s = await store.getSettings();
@@ -415,12 +480,13 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   app.delete<{ Params: { key: string } }>("/api/saved/:key", async req => { await store.unsaveJob(req.params.key); return { deleted: true }; });
 
   app.get("/api/events", (req, reply) => {
+    if (closing) return reply.code(503).send();
     reply.hijack();
     reply.raw.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
     const send = (d: string) => reply.raw.write(d);
     send(`data: ${JSON.stringify({ type: "hello", running: currentRun, progress })}\n\n`);
     const ping = setInterval(() => send(": ping\n\n"), 25000);
-    listeners.add(send);
+    listeners.set(send, () => { reply.raw.shouldKeepAlive = false; reply.raw.end(); });
     reply.raw.on("close", () => { clearInterval(ping); listeners.delete(send); });
   });
 
@@ -442,6 +508,16 @@ export async function startServer(opts: ServerOptions = {}): Promise<ServerHandl
   await app.listen({ host, port });
   return {
     url: `http://127.0.0.1:${port}/`, token: TOKEN, lanUrls: lanUrls(), store,
-    async close() { closing = true; clearInterval(fitTimer); clearInterval(tick); await scoring?.catch(() => {}); await app.close(); await current?.catch(() => {}); await store.close(); },
+    async close() {
+      closing = true;
+      clearInterval(fitTimer);
+      clearInterval(tick);
+      // The desktop renderer stays open until close() resolves, so end its live response first.
+      for (const end of listeners.values()) end();
+      await scoring?.catch(() => {});
+      await app.close();
+      await current?.catch(() => {});
+      await store.close();
+    },
   };
 }

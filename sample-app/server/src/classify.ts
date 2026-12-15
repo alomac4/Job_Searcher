@@ -58,6 +58,10 @@ export function minYearsRequired(d: string): number | null {
     const w = m[1]!.toLowerCase(), n = NUM[w] ?? Number(w);
     if (Number.isFinite(n) && n <= 15) min = min == null ? n : Math.min(min, n);
   }
+  for(const match of d.matchAll(/(?:опыт[а]?(?: работы)?\s*[:—-]?\s*(?:от\s+)?)(\d{1,2})(?:\s*[-–]\s*\d+)?\s*(?:лет|года?|г\.)/giu)){
+    const n=Number(match[1]);
+    min=min===null?n:Math.min(min,n);
+  }
   return min;
 }
 
@@ -70,11 +74,11 @@ export function role(title: string, description = "") {
   const d = stripHtml(description);
   let family = NON_TECH.test(title) && !/\b(software|data(?!\s*cent(er|re))|it|cyber|cloud)\b/i.test(title) ? null : FAMILIES.find(([, re]) => re.test(title))?.[0] ?? null;
   if (family === "pm" && d.length > 200 && !TECH_CONTEXT.test(d) && !TECH_CONTEXT_CS.test(d)) family = null; // builder "Project Manager"
-  const senior = SENIOR.test(title);
-  const entryTitle = !senior && ENTRY.test(title);
+  const senior = SENIOR.test(title) || /старш(?:ий|ая)|ведущ(?:ий|ая)|главн(?:ый|ая)|руководитель/i.test(title);
+  const entryTitle = !senior && (ENTRY.test(title) || /стаж[её]р|стажировк|младш(?:ий|ая)|начинающ|без опыта/i.test(title));
   const minYears = d ? minYearsRequired(d) : null;
-  const entryYears = !senior && ((minYears != null && minYears <= 2) || (minYears == null && NO_EXP.test(d)));
-  const level = senior ? "mid-senior" : entryTitle ? (INTERN.test(title) ? "intern" : "entry")
+  const entryYears = !senior && ((minYears != null && minYears <= 2) || (minYears == null && (NO_EXP.test(d) || /без опыта|опыт (?:работы )?не требуется|\bentry[- ]level (?:role|position|opportunity)\b/i.test(d))));
+  const level = senior ? "mid-senior" : entryTitle ? (INTERN.test(title) || /стаж[её]р|стажировк/i.test(title) ? "intern" : "entry")
     : entryYears ? "entry-by-description" : minYears != null && minYears >= 3 ? "mid-senior" : "unspecified";
   return { family: family as "swe" | "pm" | "tech" | null, level, minYears, citizenOrClearance: CITIZEN.test(d) || CITIZEN.test(title) };
 }

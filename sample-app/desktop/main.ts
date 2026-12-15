@@ -102,7 +102,7 @@ function previewPosting(url: string) {
   host.setMenu(Menu.buildFromTemplate([
     { label: "Fill this page", accelerator: "Ctrl+Shift+F", click: () => {
       if (!page.getURL().startsWith("https://")) return;
-      applyData.set(pageId, {url});
+      if (!applyData.has(pageId)) applyData.set(pageId, {url});
       page.send("autofill:run");
     } },
     { label: "Return to jobs", accelerator: "Ctrl+W", click: close },
@@ -136,7 +136,7 @@ function previewPosting(url: string) {
 // ---- Apply window: the employer's application page inside the app, with autofill (desktop/autofill-preload.cjs).
 // Separate persistent session, so sign-ins to employer sites (Workday accounts...) stay but never mix with the app.
 // The preload gets the user's application details over IPC; only apply windows are answered.
-const applyData = new Map<number, {url:string; reviewedPdf?:string}>();
+const applyData = new Map<number, {url:string; reviewedPdf?:string; letter?:Promise<any>}>();
 async function localRequest(path: string, body?: object) {
   if (!server) throw Error("Job Monitor is offline.");
   const result = await fetch(server.url + "api/" + path, {
@@ -178,7 +178,16 @@ ipcMain.handle("autofill:pdf", e => e.senderFrame?.url.startsWith("https://") ? 
 ipcMain.handle("autofill:draft", async (e, question: string, limit: number) => {
   const job = applyData.get(e.sender.id);
   if (!job || !e.senderFrame?.url.startsWith("https://")) throw Error("Open an application first.");
-  return localRequest("application-answer", {url:job.url,question,limit});
+  const request=()=>localRequest("application-answer", {url:job.url,question,limit});
+  if (/^(Cover letter|Сопроводительное письмо)$/.test(question)) {
+    // Reuse one draft across reloads and multi-page applications.
+    return job.letter ??= request().catch(error=>{job.letter=undefined; throw error;});
+  }
+  return request();
+});
+ipcMain.handle("autofill:letter-pdf", async (e,text:string)=>{
+  if(!applyData.has(e.sender.id)||!e.senderFrame?.url.startsWith("https://")) throw Error("Open an application first.");
+  return localRequest("cover-letter/pdf",{text});
 });
 // Autofill opens dropdown widgets (Greenhouse, Workday...) with a real click: they ignore script-made events.
 // Apply windows only, and only inside the visible page.

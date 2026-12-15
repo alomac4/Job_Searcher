@@ -329,5 +329,10 @@ test("phone pairing: code only from the PC, one use, five wrong tries cancel it;
       const report = await get("/reports/" + view.lastReport.id);
       assert.equal(report.jobs[0].key, "greenhouse:phone:mobile");
     } finally { gate.resolve(); ADAPTERS.greenhouse = original; }
+    const stream = await fetch(base + "/events", {headers: {Authorization: "Bearer "+s.token},signal:AbortSignal.timeout(10000)});
+    assert.equal(stream.status,200);
+    const drained=stream.text();
+    await s.close();
+    assert.match(await drained, /"type":"hello"/);
   } finally { await s.close(); await rm(dir, { recursive: true, force: true }); }
 });

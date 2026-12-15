@@ -36,7 +36,7 @@ On first start the app loads the employer research automatically if it can find 
 
 2. **Search.** Describe the roles you want in plain words, for example "entry level software engineer, data analyst". The app shows how it read your prompt and how many jobs already found would match. Then you choose:
    - **Experience level.** This is set from your wording, and you can change it.
-   - **Location.** Dallas–Fort Worth (all 11 counties, or chosen cities), remote US, or both.
+   - **Location.** Choose any city, region or country, or leave the list empty for all locations. Choose remote, hybrid, on-site or any arrangement. Set defaults and add employer boards in Settings.
    - **How often to search.** From every 15 minutes to once a week.
    - **Initial lookback** covers 1 hour to 30 days. An optional start date overrides it and includes that UTC day. Backfill is limited to available listings and recent local observations. Expired, deleted or inaccessible jobs may be unavailable.
    - **Automatically score new matches with AI** is off by default. Enable it per search to send a resume summary and shortlisted job details to your configured provider. This may consume subscription usage or API credits.
@@ -47,7 +47,7 @@ On first start the app loads the employer research automatically if it can find 
    - A job appears only once per search, and the same posting found on two sites is shown once.
    - Each run lists skills the jobs ask for that your resume doesn't mention.
    - **Score fit with AI** rates each job 0–100 against your resume, with a one-line reason, and can list the best fits first.
-   - Choosing one search shows its statistics across all runs: most requested skills (and which are missing from your resume), jobs per week, DFW vs remote, levels, top employers, median years of experience asked, and how many matching jobs are open right now.
+   - Choosing one search shows its statistics across all runs: most requested skills (and which are missing from your resume), jobs per week, posting locations and remote share, levels, top employers, median years of experience asked, and how many matching jobs are open right now.
    - You can save any job.
 
 4. **Saved jobs.** The jobs you saved, each with a status (saved, applied, interviewing, offer, not selected) and notes.
@@ -96,14 +96,15 @@ Employers title the same job differently. A software engineer posting might be c
 
 All three lists can be edited in the search form, and every run of that search uses them. Runs also collect jobs whose titles match these wordings even when the titles aren't on the built-in tech list.
 
-Which model writes the lists and the fit scores (Settings → AI):
+Choose your AI provider at first launch. To change it later, open your profile or use the AI button. Job Monitor reuses the selected program’s session on the PC. Follow the [Claude and ChatGPT sign-in instructions](../README.md#connect-claude-or-chatgpt) if you need to connect an account.
 
 | Option | Cost | Notes |
 |---|---|---|
-| Claude Code, your Claude subscription (default when installed) | Counts toward your plan's usage limits | Uses the `claude` program, including the one bundled with the VS Code extension. Runs with no tools and a short system prompt, and is not saved as a session. About 8 seconds per search. |
+| Claude Code, your Claude subscription | Counts toward your plan's usage limits | Uses the `claude` program, including the one bundled with the VS Code extension. Sign in with `claude auth login`. |
 | Claude API key | Pay per use; billed separately from a subscription | Model `claude-opus-5-5`. The key is stored encrypted for your Windows account (DPAPI) and never shown again. |
-| Codex CLI, your ChatGPT subscription | Counts toward your ChatGPT plan's limits | Install with `npm install -g @openai/codex` and run `codex login` once. Runs read-only in an empty temporary folder. Not tested here: Codex isn't installed on this PC. |
-| Ollama (local) | Free | Runs on this PC. Lower quality. |
+| Codex CLI, your ChatGPT subscription | Counts toward your ChatGPT plan's limits | Install with `npm install -g @openai/codex` and run `codex login`. Runs read-only in an empty temporary folder. |
+| Ollama (local) | Free | Start Ollama and choose Find models. |
+| Local server | Local | Start an OpenAI-compatible server on this PC and enter its loopback address. Select a chat model that supports structured JSON. |
 | Off | Free | Built-in title variants only. |
 
 If the chosen option fails, the built-in list is used and the search shows why. Only role details are sent: headline, skills, past job titles, degree and certifications. Never your name, email, phone, links or location.
@@ -142,5 +143,5 @@ If the chosen option fails, the built-in list is used and the search shows why. 
   - The Windows app is an unsigned folder containing JobMonitor.exe, and SmartScreen asks once.
   - The apk is signed with the debug key.
 - **Privacy:** the desktop app encrypts the resume and settings (which hold the autofill details) for your Windows account (`resume.json.enc`, `settings.json.enc`), and an older plain file is converted the first time it is opened. The server started on its own (`npm start`) cannot read them, and it never overwrites them. Jobs, searches and reports are not encrypted. With MongoDB, nothing is encrypted.
-- **Codex (ChatGPT) provider:** written to the Codex CLI's documented `exec` options but not run here, because Codex isn't installed on this PC.
+- **Codex (ChatGPT) provider** uses the Codex CLI. Installation detection alone cannot verify an active subscription.
 - **MongoDB:** the storage code is written but not tested against a live database.

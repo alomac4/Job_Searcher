@@ -1,3 +1,4 @@
+import { t } from "./language.tsx";
 import { useEffect, useState } from "react";
 import { api, ago, PERIODS, LEVELS, label } from "./api.ts";
 import { Empty, JobCard, useApp, useLoad } from "./common.tsx";
@@ -25,7 +26,7 @@ export function PreviousPage({ refresh, searchId, setSearchId, initialReport }: 
   return (
     <div className="results">
       <aside className="filter-list" aria-label="Searches">
-        <button className={!searchId ? "on" : ""} onClick={() => selectSearch(null)}>All searches</button>
+        <button className={!searchId ? "on" : ""} onClick={() => selectSearch(null)}>{t("All searches","Все поиски")}</button>
         {[...names].map(([id, name]) => <button key={id} className={searchId === id ? "on" : ""} onClick={() => selectSearch(id)}>{name}</button>)}
       </aside>
       <div>
@@ -57,12 +58,12 @@ export function PreviousPage({ refresh, searchId, setSearchId, initialReport }: 
         ) : (
           <>
             <div className="section-head">
-              <h2>{searchId ? names.get(searchId) : "Previous searches"}</h2>
+              <h2>{searchId ? names.get(searchId) : t("Previous searches","История поиска")}</h2>
               <label className="check"><input type="checkbox" checked={hideEmpty} onChange={e => setHideEmpty(e.target.checked)} /> Hide runs with no new jobs</label>
             </div>
             {err && <p className="error">{err}</p>}
             {searchId && <SearchStats searchId={searchId} refresh={refresh} />}
-            {reports && !shown.length && <Empty title="No results yet">Each time a search runs, the new jobs that fit it are kept here. A job appears only once per search.</Empty>}
+            {reports && !shown.length && <Empty title={t("No results yet","Пока нет результатов")}>{t("Each time a search runs, the new jobs that fit it are kept here. A job appears only once per search.","Здесь появятся подходящие вакансии без повторов.")}</Empty>}
             {shown.map(r => (
               <button key={r.id} className="card row" onClick={() => setOpenId(r.id)}>
                 <div>
@@ -107,7 +108,7 @@ function SearchStats({ searchId, refresh }: { searchId: string; refresh: number 
   const maxWeek = Math.max(1, ...s.weekly.map((w: any) => w.jobs));
   return (
     <section className="card stats">
-      <h3>This search so far</h3>
+      <h3>{t("This search so far","Статистика поиска")}</h3>
       <div className="stat-row">
         <div><strong>{s.jobsReported}</strong><span>jobs found in {s.runsWithJobs} of {s.runs} runs</span></div>
         <div><strong>{s.companies}</strong><span>employers</span></div>
@@ -116,21 +117,21 @@ function SearchStats({ searchId, refresh }: { searchId: string; refresh: number 
       </div>
       <div className="grid2">
         <div>
-          <h4>Most requested skills</h4>
+          <h4>{t("Most requested skills","Востребованные навыки")}</h4>
           <ul className="bars">{s.skills.slice(0, 12).map((k: any) => (
             <li key={k.skill}><span className={k.onResume ? "" : "missing"}>{k.skill}</span><i style={{ width: `${k.share}%` }} /><b>{k.share}%</b></li>))}</ul>
           {!!s.missing.length && <p className="muted small">Highlighted: not on your resume. Add only what you can honestly claim.</p>}
         </div>
         <div>
-          <h4>New jobs per week</h4>
+          <h4>{t("New jobs per week","Новые вакансии по неделям")}</h4>
           <div className="spark" role="img" aria-label={`Jobs per week: ${s.weekly.map((w: any) => w.jobs).join(", ")}`}>
             {s.weekly.map((w: any) => <span key={w.week} title={`Week of ${w.week}: ${w.jobs}`} style={{ height: `${Math.max(4, (w.jobs / maxWeek) * 100)}%` }} />)}
           </div>
-          <h4>Where and what level</h4>
-          <p className="small">DFW {pct(s.location.dfw)} · remote US {pct(s.location.remote)}{s.byCity.length ? ` · ${s.byCity.slice(0, 4).map(([c, n]: any) => `${c} ${n}`).join(", ")}` : ""}</p>
+          <h4>{t("Where and what level","Регион и уровень")}</h4>
+          <p className="small">Remote {pct(s.location.remote)}{s.byCity.length ? ` · ${s.byCity.slice(0, 4).map(([c, n]: any) => `${c} ${n}`).join(", ")}` : ""}</p>
           <p className="small">{s.byLevel.map(([l, n]: any) => `${label(LEVELS, l)} ${n}`).join(" · ")}</p>
           {s.citizenship > 0 && <p className="small">{pct(s.citizenship)} mention US citizenship or clearance</p>}
-          <h4>Top employers</h4>
+          <h4>{t("Top employers","Ведущие работодатели")}</h4>
           <p className="small">{s.topCompanies.slice(0, 8).map(([c, n]: any) => `${c} (${n})`).join(", ") || "—"}</p>
         </div>
       </div>
@@ -151,14 +152,14 @@ export function SavedPage({ refresh }: { refresh: number }) {
   return (
     <div>
       <div className="section-head">
-        <h2>Saved jobs</h2>
+        <h2>{t("Saved jobs","Избранное")}</h2>
         <div className="chips">
           <button className={`filter ${!status ? "on" : ""}`} onClick={() => setStatus("")}>All · {list?.length ?? 0}</button>
           {STATUSES.map(([k, v]) => <button key={k} className={`filter ${status === k ? "on" : ""}`} onClick={() => setStatus(k)}>{v} · {counts[k]}</button>)}
         </div>
       </div>
       {err && <p className="error">{err}</p>}
-      {list && !shown.length && <Empty title={list.length ? "Nothing with this status" : "No saved jobs"}>Press ☆ Save on any job in Previous searches to keep it here.</Empty>}
+      {list && !shown.length && <Empty title={list.length ? t("Nothing with this status","Нет вакансий с таким статусом") : t("No saved jobs","Нет сохранённых вакансий")}>{t("Press ☆ Save on any job in Previous searches to keep it here.","Нажмите «☆ Сохранить» в истории поиска.")}</Empty>}
       {shown.map(s => (
         <JobCard key={s.key} j={s.job}>
           <div className="saved-meta">

@@ -1,5 +1,7 @@
 // Descriptive statistics for one search across all of its runs (Plan.md: "summary of most in-demand skills for a role
 // search and descriptive statistics from all reports done for this role"). Pure function of stored data.
+import { isRemote } from "./places.ts";
+import { location } from "./classify.ts";
 import { jobMatches } from "./prompt.ts";
 import type { Job, Report, Search } from "./types.ts";
 
@@ -35,8 +37,8 @@ export function searchStats(search: Search | null, reports: Report[], jobs: Map<
     runs: reports.length, runsWithJobs: reports.filter(r => r.jobs.length).length,
     firstRun: reports.at(-1)?.createdAt ?? null, lastRun: reports[0]?.createdAt ?? null,
     jobsReported: n, companies: new Set(reported.map(j => j.company)).size,
-    location: { dfw: reported.filter(j => j.location !== "Remote (US)").length, remote: reported.filter(j => j.location === "Remote (US)").length },
-    byCity: count(reported.filter(j => j.location !== "Remote (US)"), j => j.location.replace(/, TX$/, "")).slice(0, 8),
+    location: { dfw: reported.filter(j => location([j.location]).dfw).length, remote: reported.filter(j => isRemote(j.location)).length },
+    byCity: count(reported.filter(j => !isRemote(j.location)), j => j.location).slice(0, 8),
     byLevel: count(reported, j => j.level), byFamily: count(reported, j => j.family),
     topCompanies: count(reported, j => j.company).slice(0, 12),
     skills,

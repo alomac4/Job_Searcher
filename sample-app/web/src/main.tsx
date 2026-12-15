@@ -1,8 +1,12 @@
+import { Language, useLanguage, ru, t, option } from "./language.tsx";
+import { HhSettings } from "./markets.tsx";
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { AiPicker, providerLabel } from "./ai-picker.tsx";
 import { api, AuthError, setToken, subscribe, token, forgetToken, ago } from "./api.ts";
 import { Ctx, androidApp, useLoad } from "./common.tsx";
 import { ResumeEditor, ResumePage, ResumeUpload, type ParsedResume } from "./resume.tsx";
+import { SearchDefaults } from "./locations.tsx";
 import { SearchPage } from "./search.tsx";
 import { PreviousPage, SavedPage } from "./results.tsx";
 import "./style.css";
@@ -28,7 +32,7 @@ function Connect({ onDone }: { onDone: () => void }) {
     } catch (e: any) { setErr(e.message); }
   };
   return (
-    <main className="onboarding"><div className="card narrow">
+    <main className="onboarding"><Language/><div className="card narrow">
       <h1>Connect to Job Monitor</h1>
       <p>On your PC open Job Monitor → Settings → Phone and other devices → <strong>Show pairing code</strong>, then type the 6 digits here.</p>
       <input value={v} onChange={e => setV(e.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="123456" aria-label="Pairing code" />
@@ -53,85 +57,39 @@ function PairingCode({ toast }: { toast: (m: string) => void }) {
 function Onboarding({ onDone }: { onDone: () => void }) {
   const [parsed, setParsed] = useState<ParsedResume | null>(null);
   return (
-    <main className="onboarding">
+    <main className="onboarding"><Language/>
       {!parsed ? (
         <div className="narrow">
           <div className="brand big"><img src="/icon.svg" alt="" width={40} height={40} /> Job Monitor</div>
-          <h1>Let's start with your resume</h1>
-          <p className="muted">Job Monitor reads it to compare your skills with each job and, later, to fill in applications. You'll be able to check and correct everything it reads.</p>
+          <h1>{t("Let's start with your resume","Загрузите резюме")}</h1>
+          <p className="muted">{t("Job Monitor reads it to compare your skills with each job and, later, to fill in applications. You'll be able to check and correct everything it reads.","Job Monitor сравнит ваши навыки с требованиями вакансий и поможет заполнить анкеты. Данные можно проверить и исправить.")}</p>
           <ResumeUpload onParsed={setParsed} />
-          <button className="text" onClick={onDone}>Skip for now</button>
+          <button className="text" onClick={onDone}>{t("Skip for now","Пропустить")}</button>
         </div>
       ) : (
-        <div className="wide"><ResumeEditor initial={parsed} saveLabel="Save and continue" onReplace={() => setParsed(null)} onSaved={onDone} /></div>
+        <div className="wide"><ResumeEditor initial={parsed} saveLabel={t("Save and continue","Сохранить и продолжить")} onReplace={() => setParsed(null)} onSaved={onDone} /></div>
       )}
     </main>
   );
 }
 
-function AiSection({ s, status, save, toast, onChanged }: { s: any; status: any; save: (patch: object, msg?: string) => void; toast: (m: string) => void; onChanged: () => void }) {
-  const [key, setKey] = useState(""), [ollama, setOllama] = useState({ url: s.ai.ollamaUrl, model: s.ai.ollamaModel });
-  const ai = status?.ai;
-  const setKeyNow = async (k: string | null) => {
-    try { await api("/ai/key", { method: "PUT", body: { key: k } }); setKey(""); toast(k ? "API key saved (encrypted for your Windows account)." : "API key removed."); onChanged(); }
-    catch (e: any) { toast(e.message); }
-  };
-  return (
-    <section className="card">
-      <h3>AI for job title wordings and fit scores</h3>
-      <p className="muted small">When you create a search, an agent lists the other titles employers use for the same work and the titles to skip. On request or when automatic scoring is enabled, it scores how well each job fits your resume. Only role details from your resume are sent (headline, skills, past job titles, degree) — never your name or contact details.</p>
-      <label>Use
-        <select value={s.ai.provider} onChange={e => save({ ai: { ...s.ai, provider: e.target.value } })}>
-          <option value="auto">Automatic: Claude Code if installed, otherwise a Claude API key</option>
-          <option value="claude-code">Claude Code — your Claude subscription</option>
-          <option value="claude-api">Claude API key — pay per use</option>
-          <option value="codex">Codex CLI — your ChatGPT subscription</option>
-          <option value="ollama">Local model (Ollama) — free, runs on this PC</option>
-          <option value="none">No AI — built-in title list only</option>
-        </select>
-      </label>
-      <ul className="ai-status small">
-        <li>{ai?.claudeCode ? <>✓ Claude Code found. It uses your Claude subscription (counts toward its usage limits). <span className="muted">{ai.claudeCode}</span></> : <>✗ Claude Code not found. Install it (or the VS Code extension) and sign in with your Claude account.</>}</li>
-        <li>{ai?.hasApiKey ? "✓ Claude API key saved." : "✗ No Claude API key."}</li>
-        {s.ai.provider === "codex" && <li>{ai?.codex ? <>✓ Codex CLI found. It uses your ChatGPT plan (counts toward its usage limits). <span className="muted">{ai.codex}</span></> : <>✗ Codex CLI not found. Install it with <code>npm install -g @openai/codex</code>, then run <code>codex login</code> once.</>}</li>}
-      </ul>
-      {s.ai.provider === "codex" && (
-        <label>Codex program (leave empty to find it automatically)
-          <input defaultValue={s.ai.codexPath ?? ""} placeholder="C:\Users\you\AppData\Roaming\npm\codex.cmd" onBlur={e => e.target.value !== (s.ai.codexPath ?? "") && save({ ai: { ...s.ai, codexPath: e.target.value } })} />
-        </label>
-      )}
-      {(s.ai.provider === "claude-code" || s.ai.provider === "auto") && (
-        <label>Claude Code program (leave empty to find it automatically)
-          <input defaultValue={s.ai.claudeCodePath} placeholder="C:\Users\you\.local\bin\claude.exe" onBlur={e => e.target.value !== s.ai.claudeCodePath && save({ ai: { ...s.ai, claudeCodePath: e.target.value } })} />
-        </label>
-      )}
-      {(s.ai.provider === "claude-api" || s.ai.provider === "auto") && (ai?.canStoreKey ? (
-        <div className="row-inline">
-          <label className="grow">Claude API key (from console.anthropic.com — billed separately from a Claude subscription)
-            <input type="password" autoComplete="off" value={key} placeholder={ai?.hasApiKey ? "•••••••• saved" : "sk-ant-…"} onChange={e => setKey(e.target.value)} />
-          </label>
-          <button className="filled" disabled={!key.trim()} onClick={() => setKeyNow(key)}>Save key</button>
-          {ai?.hasApiKey && <button className="text danger" onClick={() => setKeyNow(null)}>Remove</button>}
-        </div>
-      ) : <p className="muted small">To use an API key here, set ANTHROPIC_API_KEY before starting the server.</p>)}
-      {s.ai.provider === "ollama" && (
-        <div className="grid2">
-          <label>Ollama address<input value={ollama.url} onChange={e => setOllama({ ...ollama, url: e.target.value })} onBlur={() => save({ ai: { ...s.ai, ollamaUrl: ollama.url } })} /></label>
-          <label>Model<input value={ollama.model} onChange={e => setOllama({ ...ollama, model: e.target.value })} onBlur={() => save({ ai: { ...s.ai, ollamaModel: ollama.model } })} /></label>
-        </div>
-      )}
-    </section>
-  );
-}
-
+const russianFields:Record<string,string>={
+  firstName:"Имя",lastName:"Фамилия",preferredName:"Предпочитаемое имя",email:"Электронная почта",phone:"Телефон",
+  address1:"Адрес",city:"Город",state:"Регион",postalCode:"Почтовый индекс",country:"Страна",website:"Сайт или портфолио",
+  school:"Учебное заведение",degree:"Степень",major:"Специальность",graduation:"Месяц и год окончания",race:"Раса (необязательно)",
+  notice:"Срок уведомления",salary:"Желаемая зарплата за год",startDate:"Дата выхода на работу",howHeard:"Как вы узнали о вакансии?",
+  authorizedUS:"Разрешение на работу в США (необязательно)",needsSponsorship:"Нужна визовая поддержка?",over18:"Вам исполнилось 18 лет?",
+  relocate:"Готовность к переезду",travel:"Готовность к командировкам",onsite:"Работа на месте",hybrid:"Гибридный график",
+  disability:"Инвалидность (необязательно)",veteran:"Статус ветерана (необязательно)",hispanic:"Латиноамериканское происхождение (необязательно)"
+};
 const APPLICANT_FIELDS: [string, string, string?][] = [
   ["firstName", "First name"], ["lastName", "Last name"], ["preferredName", "Preferred name"], ["email", "Email", "email"], ["phone", "Phone", "tel"],
-  ["address1", "Street address"], ["city", "City"], ["state", "State"], ["postalCode", "ZIP code"], ["country", "Country"],
+  ["address1", "Street address"], ["city", "City"], ["state", "State, province or region"], ["postalCode", "Postal or ZIP code"], ["country", "Country"],
   ["linkedin", "LinkedIn URL", "url"], ["github", "GitHub URL", "url"], ["website", "Website / portfolio", "url"],
   ["school", "School or university"], ["degree", "Degree"], ["major", "Major or field of study"], ["graduation", "Graduation month and year"],
-  ["race", "Race (optional, exact choice only)"], ["notice", "Notice period"], ["salary", "Desired annual salary (USD)"], ["startDate", "Available to start", "date"], ["howHeard", "How did you hear about us"],
+  ["race", "Race (optional, exact choice only)"], ["notice", "Notice period"], ["salary", "Desired annual salary"], ["startDate", "Available to start", "date"], ["howHeard", "How did you hear about us"],
 ];
-const YES_NO: [string, string][] = [["authorizedUS", "Legally authorized to work in the US?"], ["needsSponsorship", "Will you need visa sponsorship, now or later?"], ["over18", "At least 18 years old?"], ["relocate", "Willing to relocate?"], ["travel", "Willing to travel?"], ["onsite", "Willing to work on-site?"], ["hybrid", "Willing to work hybrid?"], ["disability","Do you have a disability? (optional)"], ["veteran","Are you a veteran? (optional)"], ["hispanic","Hispanic or Latino? (optional)"]];
+const YES_NO: [string, string][] = [["authorizedUS", "Legally authorized to work in the US? (optional)"], ["needsSponsorship", "Will you need visa sponsorship, now or later?"], ["over18", "At least 18 years old?"], ["relocate", "Willing to relocate?"], ["travel", "Willing to travel?"], ["onsite", "Willing to work on-site?"], ["hybrid", "Willing to work hybrid?"], ["disability","Do you have a disability? (optional)"], ["veteran","Are you a veteran? (optional)"], ["hispanic","Hispanic or Latino? (optional)"]];
 
 /** Details application forms ask for: the apply window fills them in. */
 function ApplicantSection({ toast, autofill, finish }: { finish?: () => void; toast: (m: string) => void; autofill: boolean }) {
@@ -142,19 +100,19 @@ function ApplicantSection({ toast, autofill, finish }: { finish?: () => void; to
   const saveNow = async () => { try { setSaving(true); setA(await api("/applicant", { method: "PUT", body: a })); toast("Application details saved."); finish?.(); } catch (e: any) { toast(e.message); } finally { setSaving(false); } };
   return (
     <section className="card">
-      <h3>Application details (autofill)</h3>
-      <p className="muted small">{autofill
+      <h3>{t("Application details (autofill)","Данные для автозаполнения")}</h3>
+      <p className="muted small">{ru?"Проверьте каждое поле перед отправкой. ИИ использует вопрос, вакансию и сведения из резюме для подготовки черновиков.":autofill
         ? "“Apply · autofill” opens the employer's application inside Job Monitor and fills empty fields with these details, page after page. You check every answer, attach your resume and submit yourself. Leave voluntary questions blank to skip them. Draft with AI uses the question, job posting and resume evidence. Review each draft before inserting it."
         : "Autofill works in the desktop app on your PC and in the Android app. Here you can still keep these details ready."}</p>
       <div className="grid2">
-        {APPLICANT_FIELDS.map(([k, l, type]) => <label key={k}>{l}<input type={type ?? "text"} value={a[k] ?? ""} onChange={e => setA({ ...a, [k]: e.target.value })} /></label>)}
+        {APPLICANT_FIELDS.map(([k, l, type]) => <label key={k}>{t(l,russianFields[k]??l)}<input type={type ?? "text"} value={a[k] ?? ""} onChange={e => setA({ ...a, [k]: e.target.value })} /></label>)}
         {YES_NO.map(([k, l]) => (
-          <label key={k}>{l}
-            <select value={a[k] ?? ""} onChange={e => setA({ ...a, [k]: e.target.value })}><option value="">Leave for me to answer</option><option value="yes">Yes</option><option value="no">No</option></select>
+          <label key={k}>{t(l,russianFields[k]??l)}
+            <select value={a[k] ?? ""} onChange={e => setA({ ...a, [k]: e.target.value })}><option value="">{t("Leave for me to answer","Заполню самостоятельно")}</option><option value="yes">{t("Yes","Да")}</option><option value="no">{t("No","Нет")}</option></select>
           </label>
         ))}
       </div>
-      <button className="filled" disabled={saving} onClick={saveNow}>{saving ? "Saving…" : finish ? "Save and continue" : "Save details"}</button>
+      <button className="filled" disabled={saving} onClick={saveNow}>{saving ? "Saving…" : finish ? t("Save and continue","Сохранить и продолжить") : t("Save details","Сохранить данные")}</button>
       <p className="muted small">Kept in Job Monitor's data folder on this PC and used only to fill forms you open.</p>
     </section>
   );
@@ -165,31 +123,33 @@ function SettingsPage({ status, onChanged, toast }: { status: any; onChanged: ()
   const [busy, setBusy] = useState(false);
   if (!s) return null;
   const save = async (patch: object, msg = "Saved.") => {
-    try { const r = await api("/settings", { method: "PUT", body: { ...s, ...patch } }); reload(); onChanged(); toast(r.restartNeeded ? `${msg} Restart Job Monitor for this to take effect.` : msg); }
+    try { const r = await api("/settings", { method: "PUT", body: patch }); reload(); onChanged(); toast(r.restartNeeded ? `${msg} Restart Job Monitor for this to take effect.` : msg); }
     catch (e: any) { toast(e.message); }
   };
   const importNow = async () => { setBusy(true); try { const r = await api("/research/import", { method: "POST" }); toast(`Loaded ${r.employers} employers.`); onChanged(); } catch (e: any) { toast(e.message); } finally { setBusy(false); } };
   const st = status?.sourceStatus ?? {};
   return (
     <div className="narrow settings">
-      <h2>Settings</h2>
+      <h2>{t("Settings","Настройки")}</h2>
+      <HhSettings status={status} refresh={onChanged}/>
+      <SearchDefaults initial={s.searchDefaults} urls={s.boardUrls} save={save}/>
       <section className="card">
-        <h3>Employers searched</h3>
+        <h3>{t("Employers searched","Источники вакансий")}</h3>
         <p>{status?.employers?.toLocaleString() ?? "…"} employers with {status?.sources?.toLocaleString() ?? "…"} job sources. {Object.entries(st).map(([k, v]) => `${v} ${k}`).join(" · ")}</p>
         <p className="muted small">Each search reads the employers' own career sites and job boards directly. Sites that refuse automated requests are left alone.
           {status?.estimate ? ` A full pass takes about ${status.estimate.fullPassMinutes} min; each run reads for up to ${s.runBudgetMinutes} min and continues where it stopped.` : ""}</p>
-        <fieldset><legend>Include employers in tier</legend>
-          {[["A", "A · has hired entry-level"], ["B", "B · hires tech/PM in DFW"], ["C", "C · likely"]].map(([t, l]) => (
+        <fieldset><legend>{t("Include employers in tier","Категории работодателей")}</legend>
+          {[["A", "A · priority sources"], ["B", "B · additional employers"], ["C", "C · expanded coverage and feeds"]].map(([t, l]) => (
             <label key={t} className="check"><input type="checkbox" checked={s.tiers.includes(t)} onChange={e => save({ tiers: e.target.checked ? [...s.tiers, t] : s.tiers.filter((x: string) => x !== t) })} /> {l}</label>
           ))}
         </fieldset>
-        <label>Read job sources for up to
+        <label>{t("Read job sources for up to","Время проверки источников")}
           <select value={s.runBudgetMinutes} onChange={e => save({ runBudgetMinutes: Number(e.target.value) })}>{[5, 10, 20, 30, 60].map(m => <option key={m} value={m}>{m} minutes per run</option>)}</select>
         </label>
-        <button className="outlined" disabled={busy} onClick={importNow}>{busy ? "Loading…" : "Reload employer research"}</button>
+        <button className="outlined" disabled={busy} onClick={importNow}>{busy ? "Loading…" : t("Reload employer research","Обновить список работодателей")}</button>
         <p className="muted small">From {status?.researchDir}</p>
       </section>
-      <AiSection s={s} status={status} save={save} toast={toast} onChanged={onChanged} />
+      <AiPicker status={status} onSaved={onChanged}/>
       <ApplicantSection toast={toast} autofill={!!status?.autofill || !!androidApp} />
       <section className="card">
         <h3>Phone and other devices</h3>
@@ -214,10 +174,12 @@ function SettingsPage({ status, onChanged, toast }: { status: any; onChanged: ()
 }
 
 function App() {
+  useLanguage();
   const [authed, setAuthed] = useState(!!token());
   const [page, setPage] = useState<Page>("search");
   const [status, setStatus] = useState<any>(null);
   const [resume, setResume] = useState<ParsedResume | null | undefined>(undefined);
+  const [aiDone,setAiDone]=useState(false);
   const [reviewed, setReviewed] = useState(() => localStorage.getItem("applicationSetup") === "1");
   const [onboarded, setOnboarded] = useState(() => localStorage.getItem("onboarded") === "1");
   const [progress, setProgress] = useState<any>(null);
@@ -283,15 +245,20 @@ function App() {
   }), [now, savedKeys, status?.autofill]);
 
   if (!authed) return <Connect onDone={() => setAuthed(true)} />;
-  if (resume === undefined) return <p role="status">{disconnected ? "Reconnecting to Job Monitor on your PC…" : "Connecting to Job Monitor…"}</p>;
+  if (resume === undefined) return <p role="status">{disconnected ? "Reconnecting to Job Monitor on your PC…" : t("Connecting to Job Monitor…","Подключение к Job Monitor…")}</p>;
+  if (!aiDone && status?.ai?.configured===false) return <main className="onboarding"><Language/><div className="narrow">
+    <div className="brand big"><img src="/icon.svg" alt="" width={40} height={40}/> Job Monitor</div>
+    <AiPicker startup status={status} onSaved={()=>{setAiDone(true);loadStatus();}}/>
+    <button className="text" onClick={()=>setAiDone(true)}>{t("Keep current settings for this session","Оставить текущие настройки на этот сеанс")}</button>
+  </div></main>;
   if (!resume && !onboarded) return <Ctx.Provider value={ctx}><Onboarding onDone={() => { localStorage.setItem("onboarded", "1"); setOnboarded(true); loadResume(); }} /></Ctx.Provider>;
 
   if (!reviewed && status?.applicantReviewed === false) {
     const finish = () => { localStorage.setItem("applicationSetup", "1"); setReviewed(true); loadStatus(); };
-    return <main className="onboarding"><div className="wide">
-      <h1>Set up application autofill</h1>
-      <p>Check the details from your resume and add answers you want to reuse. Leave anything job-specific blank. You can edit these later in Settings.</p>
-      <button className="text" onClick={finish}>Skip for now</button>
+    return <main className="onboarding"><Language/><div className="wide">
+      <h1>{t("Set up application autofill","Настройка автозаполнения анкет")}</h1>
+      <p>{t("Check the details from your resume and add answers you want to reuse. Leave anything job-specific blank. You can edit these later in Settings.","Проверьте данные из резюме и добавьте ответы для автозаполнения. Остальные поля можно оставить пустыми.")}</p>
+      <button className="text" onClick={finish}>{t("Skip for now","Пропустить")}</button>
       {toastMsg && <p role="alert">{toastMsg}</p>}
       <ApplicantSection toast={setToast} autofill={!!status.autofill || !!androidApp} finish={finish} />
     </div></main>;
@@ -304,25 +271,26 @@ function App() {
           <div className="brand"><img src="/icon.svg" alt="" width={28} height={28} /> Job Monitor</div>
           {NAV.map(([k, l, i]) => (
             <button key={k} className={page === k ? "on" : ""} onClick={() => { if (k === "previous") showResults(null); else setPage(k); }}>
-              <span aria-hidden className="ico">{i}</span>{l}{k === "saved" && savedKeys.size ? <span className="badge">{savedKeys.size}</span> : null}
+              <span aria-hidden className="ico">{i}</span>{option(l)}{k === "saved" && savedKeys.size ? <span className="badge">{savedKeys.size}</span> : null}
             </button>
           ))}
           <div className="spacer" />
-          <button className={page === "resume" ? "on" : ""} onClick={() => setPage("resume")}><span aria-hidden className="ico">👤</span>{resume?.profile.name || "My resume"}</button>
-          <button className={page === "settings" ? "on" : ""} onClick={() => setPage("settings")}><span aria-hidden className="ico">⚙️</span>Settings</button>
+          <button className={page === "resume" ? "on" : ""} onClick={() => setPage("resume")}><span aria-hidden className="ico">👤</span>{resume?.profile.name || t("My profile","Мой профиль")}</button>
+          <button className={page === "settings" ? "on" : ""} onClick={() => setPage("settings")}><span aria-hidden className="ico">⚙️</span>{t("Settings","Настройки")}</button>
         </nav>
         <div className="main">
           <header className="statusbar">
+            <Language/>
             {disconnected ? <span role="status">Reconnecting to the PC… Displayed results may be outdated.</span> : running
               ? <span className="live">● Checking job sources {progress.polled ?? 0}/{progress.planned ?? "…"}{progress.employer ? ` · ${progress.employer}` : ""}{progress.newJobs ? ` · ${progress.newJobs} new postings` : ""}</span>
-              : <span className="muted">{status?.lastRun ? `Last checked ${ago(status.lastRun.finishedAt, now)}` : "Not checked yet"} · {status?.employers?.toLocaleString() ?? "…"} employers</span>}
-            {!resume && <button className="text" onClick={() => setPage("resume")}>Add your resume to compare skills</button>}
+              : <span className="muted">{status?.lastRun ? `${t("Last checked","Последняя проверка")} ${ago(status.lastRun.finishedAt, now)}` : t("Not checked yet","Проверок ещё не было")} · {status?.employers?.toLocaleString() ?? "…"} {t("employers","работодателей")}</span>}
+            <button className="tonal ai-shortcut" title="Change AI provider in your profile" onClick={()=>{setPage("resume");document.querySelector(".content")?.scrollTo(0,0);}}>AI · {providerLabel(status?.ai?.provider)}</button>
           </header>
           <main className="content">
-            {page === "search" && <SearchPage refresh={refresh} openResults={showResults} />}
+            {page === "search" && <SearchPage status={status} defaults={status?.searchDefaults} refresh={refresh} openResults={showResults} />}
             {page === "previous" && <PreviousPage key={initialReport ?? "history"} initialReport={initialReport} refresh={refresh} searchId={resultsFor} setSearchId={setResultsFor} />}
             {page === "saved" && <SavedPage refresh={refresh} />}
-            {page === "resume" && <ResumePage resume={resume} onSaved={() => { setToast("Resume saved."); loadResume(); }} />}
+            {page === "resume" && <><div className="narrow"><h1>{t("My profile","Мой профиль")}</h1><AiPicker status={status} onSaved={loadStatus}/></div><ResumePage resume={resume} onSaved={() => { setToast("Resume saved."); loadResume(); }} /></>}
             {page === "settings" && <SettingsPage status={status} onChanged={bump} toast={setToast} />}
           </main>
         </div>

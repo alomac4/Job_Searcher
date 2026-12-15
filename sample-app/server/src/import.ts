@@ -15,6 +15,19 @@ const VC_BOARDS: [string, string][] = [["jobs.techstars.com", "Techstars"], ["jo
   ["jobs.generalcatalyst.com", "General Catalyst"], ["jobs.accel.com", "Accel"]];
 const FEEDS: [string, string][] = [["remotive", "Remotive"], ["remoteok", "Remote OK"], ["himalayas", "Himalayas"], ["jobicy", "Jobicy"]];
 
+export function starterBoards():Employer[] {
+  const out:Employer[]=[];
+  // Startup aggregators: VC portfolio boards and remote-job feeds list many companies, so each is one source.
+  for (const [host, name] of VC_BOARDS)
+    out.push({ id: `vcboard:${host}`, name: `${name} portfolio companies`, domain: "", tier: "C", score: 0, why: [`Startup jobs from the ${name} portfolio job board`],
+               dfwEmployees: null, techHub: null, sources: [{ kind: "vcboard", token: host, name }] });
+  for (const [token, name] of FEEDS)
+    out.push({ id: `feed:${token}`, name: `${name} (remote jobs)`, domain: "", tier: "C", score: 0, why: [`Remote job listings from ${name}, credited and linked back`],
+               dfwEmployees: null, techHub: null, sources: [{ kind: "feed", token, name }] });
+
+  return out;
+}
+
 /** Uses `into` when given (the running app's store), otherwise opens and closes the store in `dataDir`. */
 export async function importResearch(researchDir: string, dataDir: string, tiers: Set<string>, into?: Store): Promise<boolean> {
   const R = (f: string) => `${researchDir}/${f}`;
@@ -61,13 +74,7 @@ export async function importResearch(researchDir: string, dataDir: string, tiers
         sources: [{ kind: kind as Source["kind"], token }] });
     }
   }
-  // Startup aggregators: VC portfolio boards and remote-job feeds list many companies, so each is one source.
-  for (const [host, name] of VC_BOARDS)
-    out.push({ id: `vcboard:${host}`, name: `${name} portfolio companies`, domain: "", tier: "C", score: 0, why: [`Startup jobs from the ${name} portfolio job board`],
-               dfwEmployees: null, techHub: null, sources: [{ kind: "vcboard", token: host, name }] });
-  for (const [token, name] of FEEDS)
-    out.push({ id: `feed:${token}`, name: `${name} (remote jobs)`, domain: "", tier: "C", score: 0, why: [`Remote job listings from ${name}, credited and linked back`],
-               dfwEmployees: null, techHub: null, sources: [{ kind: "feed", token, name }] });
+  out.push(...starterBoards());
 
   const { store, kind } = into ? { store: into, kind: "the app" } : await openStore(dataDir);
   await store.replaceEmployers(out);

@@ -9,6 +9,12 @@ jobMonitorAutofill({
     window.__jmDraft = result => { delete window.__jmDraft; resolve(result); };
     JobMonitorApply.draft(question, limit);
   }),
+  letterPdf: text => new Promise((resolve,reject)=>{
+    if(window.__jmDraft){reject(Error("Finish the previous draft first."));return;}
+    if(text.length>5000){reject(Error("Shorten the letter to 5000 characters."));return;}
+    window.__jmDraft=result=>{delete window.__jmDraft; resolve(result);};
+    JobMonitorApply.letterPdf(text);
+  }),
   getData: async () => ({...DATA,hasReviewedPdf:!!JobMonitorApply.hasResume?.()}),
   reviewedPdf: () => new Promise(resolve=>{
     window.__jmResume = pdf => { delete window.__jmResume; resolve(pdf); };

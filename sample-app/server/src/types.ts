@@ -2,7 +2,7 @@
 import type { AiSettings, Expansion } from "./ai.ts";
 export type { Expansion };
 
-export type SourceKind = "greenhouse" | "lever" | "ashby" | "workday" | "oracle" | "sitemap"
+export type SourceKind = "hh" | "trudvsem" | "greenhouse" | "lever" | "ashby" | "workday" | "oracle" | "sitemap"
   | "smartrecruiters" | "workable" | "bamboohr" | "paylocity" | "recruitee" | "rippling" | "jobvite" | "amazon"
   | "yc"        // a Y Combinator company's public jobs page
   | "vcboard"   // a VC portfolio job board (Getro): many companies, sitemap + JobPosting pages
@@ -52,7 +52,7 @@ export interface Job {
   city: string | null;
   county: string | null;
   remoteUS: boolean;
-  family: "swe" | "pm" | "tech";
+  family: "swe" | "pm" | "tech" | "other";
   level: string;
   minYears: number | null;
   citizenOrClearance: boolean;
@@ -76,17 +76,21 @@ export interface EducationEntry { school: string; degree: string; field: string;
 export interface ResumeProfile {
   name: string; headline: string; email: string; phone: string; location: string; links: string[];
   summary: string; skills: string[]; experience: ExperienceEntry[]; education: EducationEntry[];
-  projects: string[]; certifications: string[]; other: string[];
+  projects: { name: string; description: string }[]; certifications: string[]; other: string[];
 }
 export interface Resume { originalPdf?: string; fileName: string; importedAt: string; updatedAt: string; text: string; profile: ResumeProfile }
 
 // ---------------------------------------------------------------- searches
+export type Market = "boards" | "trudvsem" | "hh" | "both";
 export interface SearchSpec {
+  manualLevels?: boolean;
+  experienceTerms?: string[];
+  market?: Market;
   startDate?: string | null;
   autoFit?: boolean;
   prompt: string;                                   // "entry level software engineer, data analyst"
   levels: string[];                                 // entry, intern, entry-by-description, unspecified, mid-senior
-  location: { dfw: boolean; cities: string[]; remoteUS: boolean };
+  location: { mode?: "any" | "remote" | "onsite" | "hybrid"; dfw: boolean; cities: string[]; remoteUS: boolean };
   postedWithinHours: number;                        // time period
   intervalMinutes: number;                          // how often it runs
   hideCitizenship: boolean;
@@ -168,6 +172,8 @@ export interface Settings {
   runBudgetMinutes: number;
   lan: boolean;               // let phones/laptops on the home network connect
   ai: AiSettings;             // which model writes the title wordings and scores fit
+  searchDefaults?: { market?: Market; prompt:string; mode:"any"|"remote"|"onsite"|"hybrid"; cities:string[] };
+  boardUrls?:string[];
   applicantOverrides?: string[];
   applicant: Applicant;       // autofill details
 }
@@ -175,6 +181,6 @@ export const DEFAULT_SETTINGS: Settings = { tiers: ["A", "B", "C"], runBudgetMin
   ai: { provider: "auto", claudeCodePath: "", codexPath: "", ollamaUrl: "http://127.0.0.1:11434", ollamaModel: "llama3.1" }, applicant: EMPTY_APPLICANT };
 
 export const DEFAULT_SEARCH: SearchSpec = {
-  prompt: "", levels: ["entry", "intern", "entry-by-description", "unspecified"],
-  location: { dfw: true, cities: [], remoteUS: true }, postedWithinHours: 24, intervalMinutes: 60, hideCitizenship: false,
+  prompt: "", levels: ["entry", "intern", "entry-by-description", "unspecified", "mid-senior"],
+  location: { mode:"any", dfw: false, cities: [], remoteUS: false }, postedWithinHours: 24, intervalMinutes: 60, hideCitizenship: false,
 };

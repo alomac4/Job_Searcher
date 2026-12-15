@@ -10,7 +10,8 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { get, getJson, robots, allowed, hostOf } from "./http.ts";
 import { location, role, stripHtml } from "./classify.ts";
-import type { Source, PostedPrecision } from "./types.ts";
+import { russianJobs, type HhAuth } from "./russia.ts";
+import type { Search, Source, PostedPrecision } from "./types.ts";
 
 export interface RawJob {
   id: string; title: string; url: string; locs: (string | null | undefined)[]; description: string | null; // null = not fetched (known job)
@@ -18,7 +19,7 @@ export interface RawJob {
   company?: string;  // aggregators (VC boards, feeds): the hiring company of this posting
   via?: string;      // aggregator to credit
 }
-export interface PollContext { known: Set<string>; cacheDir: string; deadline: number; initial?: boolean }
+export interface PollContext { searches?: Search[]; hh?: HhAuth; known: Set<string>; cacheDir: string; deadline: number; initial?: boolean }
 export interface PollResult { name?: string; jobs: RawJob[]; total: number; note?: string }
 
 export function precisionOf(s: string | number | null | undefined): { postedAt: string | null; postedPrecision: PostedPrecision } {
@@ -30,10 +31,15 @@ export function precisionOf(s: string | number | null | undefined): { postedAt: 
   return d ? { postedAt: d, postedPrecision: "date" } : { postedAt: null, postedPrecision: "unknown" };
 }
 /** Extra titles worth reading: the wordings of the user's searches ("Reporting Specialist"), set before each crawl. */
-let wantedTitle: (title: string) => boolean = () => false;
-export function setWantedTitles(fn: (title: string) => boolean) { wantedTitle = fn; }
-const relevantTitle = (t: string) => !!role(t).family || wantedTitle(t);
-const relevantPlace = (locs: (string | null | undefined)[]) => { const l = location(locs); return l.dfw || l.remoteUS; };
+let relevantTitle = (t:string) => !!role(t).family;
+let wantedPlace = (l: ReturnType<typeof location>) => l.dfw || l.remoteUS;
+let general = false;
+export function setWantedTitles(fn:(title:string)=>boolean,places?:typeof wantedPlace,allRegions=false) {
+  relevantTitle=places ? fn : t=>!!role(t).family || fn(t);
+  wantedPlace=places ?? (l=>l.dfw||l.remoteUS);
+  general=allRegions;
+}
+const relevantPlace = (locs:(string|null|undefined)[]) => wantedPlace(location(locs));
 
 // ---------------------------------------------------------------- Greenhouse / Lever / Ashby
 async function greenhouse(s: Source, ctx: PollContext): Promise<PollResult> {
@@ -53,7 +59,7 @@ async function lever(s: Source): Promise<PollResult> {
   if (!Array.isArray(d)) d = await getJson(`https://api.eu.lever.co/v0/postings/${encodeURIComponent(s.token)}?mode=json`, { gapMs: 300 });
   if (!Array.isArray(d)) return { jobs: [], total: 0, note: "board not found" };
   return { total: d.length, jobs: d.map((j: any) => ({ id: j.id, title: j.text, url: j.hostedUrl, description: j.descriptionPlain ?? "",
-    locs: [j.categories?.location, ...(j.categories?.allLocations ?? []), j.workplaceType === "remote" ? "Remote " + (j.country ?? "") : null],
+    locs: [j.categories?.location, ...(j.categories?.allLocations ?? []), j.workplaceType === "remote" ? "Remote " + (j.country ?? "") : j.workplaceType === "hybrid" ? "Hybrid" : j.country],
     ...precisionOf(j.createdAt ?? null), postedText: null })) };
 }
 
@@ -64,7 +70,7 @@ async function ashby(s: Source): Promise<PollResult> {
   return { name: d.organizationName, total: jobs.length, jobs: jobs.map((j: any) => {
     const pa = j.address?.postalAddress;
     return { id: j.id, title: j.title, url: j.jobUrl, description: j.descriptionPlain ?? "", ...precisionOf(j.publishedAt), postedText: null,
-      locs: [j.location, ...(j.secondaryLocations ?? []).map((x: any) => x.location), j.isRemote ? "Remote " + (pa?.addressCountry ?? "") : null,
+      locs: [j.location, ...(j.secondaryLocations ?? []).map((x: any) => x.location), j.isRemote ? "Remote " + (pa?.addressCountry ?? "") : j.workplaceType === "Hybrid" ? "Hybrid" : pa?.addressCountry,
              pa ? `${pa.addressLocality ?? ""}, ${pa.addressRegion ?? ""}` : null] };
   }) };
 }
@@ -79,11 +85,13 @@ async function workday(s: Source, ctx: PollContext): Promise<PollResult> {
   const base = `https://${tenant}.${wd}.myworkdayjobs.com/wday/cxs/${tenant}/${site}`;
   const first = await getJson(`${base}/jobs`, { body: { appliedFacets: {}, limit: 1, offset: 0, searchText: "" } });
   if (!first) return { jobs: [], total: 0, note: "site not found" };
-  // The site's own location facets select exactly the DFW / remote-US postings.
-  const wanted = facetValues(first.facets).filter(v => /location/i.test(v.param ?? "") && v.count > 0 && relevantPlace([v.descriptor]));
+  // Only use individual facets when the provider supplies a useful location filter.
+  const facets = facetValues(first.facets).filter(v => /location/i.test(v.param ?? "") && v.count > 0);
+  let wanted = facets.filter(v=>relevantPlace([v.descriptor]));
+  if (general && (!wanted.length || wanted.length === facets.length)) wanted=[{}];
   const seen = new Map<string, any>();
   for (const v of wanted) for (let p = 0; p < 10 && Date.now() < ctx.deadline; p++) {
-    const d = await getJson(`${base}/jobs`, { body: { appliedFacets: { [v.param]: [v.id] }, limit: 20, offset: p * 20, searchText: "" } });
+    const d = await getJson(`${base}/jobs`, { body: { appliedFacets: v.param ? { [v.param]: [v.id] } : {}, limit: 20, offset: p * 20, searchText: "" } });
     if (!d?.jobPostings?.length) break;
     for (const j of d.jobPostings) if (!seen.has(j.externalPath)) seen.set(j.externalPath, { ...j, facetLoc: v.descriptor });
     if ((p + 1) * 20 >= (d.total ?? 0)) break;
@@ -174,7 +182,7 @@ function postingLocations(p: any): string[] {
     const a = l?.address ?? l; if (!a) continue;
     locs.push(typeof a === "string" ? a : [str(a.addressLocality), str(a.addressRegion), str(a.addressCountry)].filter(Boolean).join(", ") || str(l.name));
   }
-  if (/telecommute/i.test(JSON.stringify(p.jobLocationType ?? ""))) locs.push("Remote " + ([].concat(p.applicantLocationRequirements ?? []).map(str).join(" ") || "United States"));
+  if (/telecommute/i.test(JSON.stringify(p.jobLocationType ?? ""))) locs.push("Remote " + ([].concat(p.applicantLocationRequirements ?? []).map(str).join(" ") || ""));
   return locs.filter(Boolean);
 }
 
@@ -213,9 +221,9 @@ async function sitemap(s: Source, ctx: PollContext): Promise<PollResult> {
   const now = () => new Date().toISOString();
   for (const [u, lm] of urls) {
     const c = cache[u];
-    if (c && ((lm && c.lastmod === lm) || Date.now() - Date.parse(c.at) < REFRESH_MS)) { next[u] = c; continue; }
+    if (c && c.skip!=="title" && !(general && (c.skip==="location" || c.job===null)) && ((lm && c.lastmod === lm) || Date.now() - Date.parse(c.at) < REFRESH_MS)) { next[u] = c; continue; }
     const slug = slugText(u);
-    if (!slugLocationOk(u)) next[u] = { lastmod: lm, at: now(), skip: "location" };
+    if (!general && !slugLocationOk(u)) next[u] = { lastmod: lm, at: now(), skip: "location" };
     else if (slug && !relevantTitle(slug)) next[u] = { lastmod: lm, at: now(), skip: "title" };
     else if (!allowed(rules, u)) next[u] = { lastmod: lm, at: now(), skip: "robots" };
     else todo.push([u, lm]);
@@ -234,7 +242,7 @@ async function sitemap(s: Source, ctx: PollContext): Promise<PollResult> {
     const job: RawJob = { id: String(str(p.identifier?.value ?? p.identifier) || u), title, url: u, locs: postingLocations(p),
       description: stripHtml(p.description).slice(0, 30000), ...precisionOf(p.datePosted ?? null), postedText: null,
       ...(s.kind === "vcboard" ? { company: stripHtml(str(p.hiringOrganization)) || undefined, via: s.name ?? host } : {}) };
-    next[u] = { lastmod: lm, at: now(), job: relevantTitle(title) && relevantPlace(job.locs) ? job : null };
+    next[u] = { lastmod: lm, at: now(), job };
   }
   await writeFile(cachePath, JSON.stringify(next));
   const left = Math.max(0, todo.length - pages);
@@ -285,7 +293,7 @@ async function bamboohr(s: Source, ctx: PollContext): Promise<PollResult> {
   const jobs: RawJob[] = [];
   for (const j of d.result) {
     const l = j.location ?? {}, a = j.atsLocation ?? {};
-    const locs = [[l.city, l.state].filter(Boolean).join(", "), [a.city, a.state ?? a.province, a.country].filter(Boolean).join(", "), j.isRemote || j.locationType === "1" ? "Remote United States" : null];
+    const locs = [[l.city, l.state].filter(Boolean).join(", "), [a.city, a.state ?? a.province, a.country].filter(Boolean).join(", "), j.isRemote || j.locationType === "1" ? "Remote" : null];
     let description: string | null = null, posted: string | null = null;
     if (isNew(ctx, String(j.id), j.jobOpeningName ?? "", locs)) {
       const x = (await getJson(`${base}/${j.id}/detail`, { gapMs: 800 }))?.result?.jobOpening;
@@ -302,7 +310,7 @@ async function paylocity(s: Source): Promise<PollResult> {
   const jobs = (d.jobs ?? []).map((j: any) => {
     const l = j.jobLocation ?? j.location ?? {};
     return { id: String(j.jobId ?? j.id), title: j.title, url: j.displayUrl ?? j.applyUrl ?? `https://recruiting.paylocity.com/Recruiting/Jobs/Details/${j.jobId ?? j.id}`,
-      locs: [typeof l === "string" ? l : [l.city, l.state, l.country].filter(Boolean).join(", "), j.isRemote || /remote/i.test(j.locationType ?? "") ? "Remote United States" : null],
+      locs: [typeof l === "string" ? l : [l.city, l.state, l.country].filter(Boolean).join(", "), j.isRemote || /remote/i.test(j.locationType ?? "") ? "Remote" : null],
       description: stripHtml(j.description ?? ""), ...precisionOf(j.publishedDate ?? null), postedText: null };
   });
   return { name: d.displayName !== s.token ? d.displayName : undefined, total: jobs.length, jobs };
@@ -340,7 +348,7 @@ async function jobvite(s: Source): Promise<PollResult> {
 async function amazon(_s: Source, ctx: PollContext): Promise<PollResult> {
   const jobs: RawJob[] = []; let total = 0;
   for (let off = 0; off < 3000 && Date.now() < ctx.deadline; off += 100) {
-    const d = await getJson(`https://www.amazon.jobs/en/search.json?normalized_state_name[]=Texas&result_limit=100&offset=${off}&sort=recent`, { gapMs: 1500 });
+    const d = await getJson(`https://www.amazon.jobs/en/search.json?${general ? "" : "normalized_state_name[]=Texas&"}result_limit=100&offset=${off}&sort=recent`, { gapMs: 1500 });
     if (!d?.jobs) break; total = d.hits ?? total;
     for (const j of d.jobs) jobs.push({ id: String(j.id_icims ?? j.id), title: j.title, url: `https://www.amazon.jobs${j.job_path}`, locs: [j.normalized_location, j.location],
       description: stripHtml([j.description, j.basic_qualifications, j.preferred_qualifications].filter(Boolean).join(" ")),
@@ -360,10 +368,9 @@ async function yc(s: Source): Promise<PollResult> {
   const m = html.match(/data-page="([^"]+)"/);
   let posts: any[] = [];
   if (m) try { posts = JSON.parse(m[1]!.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")).props?.jobPostings ?? []; } catch { /* page changed */ }
-  const jobs = posts.filter(p => !/contract/i.test(p.type ?? "")).map(p => ({
+  const jobs = posts.map(p => ({
     id: String(p.id), title: p.title, url: `https://www.ycombinator.com${p.url}`,
-    // "Remote (US)", "Remote (GE)", "Dallas, TX, US", "GE": keep US remote and named places only.
-    locs: String(p.location ?? "").split(/\s*[\/;]\s*/).filter(x => x && !/^[A-Z]{2}$/.test(x) && !/^Remote \((?!US\))[A-Z]{2}\)$/.test(x))
+    locs: String(p.location ?? "").split(/\s*[\/;]\s*/).filter(Boolean)
       .map(x => x.replace(/^Remote \(US\)$/, "Remote United States").replace(/,\s*US$/, ", USA")),
     description: [p.minExperience ? `${String(p.minExperience).replace(/years?/, "years of")} experience` : "", p.prettyRole, p.roleSpecificType,
       (p.skills ?? []).join(", "), p.visa ? `Visa: ${p.visa}` : "", p.salaryRange].filter(Boolean).join(". "),
@@ -377,7 +384,7 @@ const FEED_MIN_MS = 6 * 3600e3;
 const FEEDS: Record<string, { name: string; read: () => Promise<RawJob[]> }> = {
   remotive: { name: "Remotive", async read() {
     const out: RawJob[] = [];
-    for (const c of ["software-dev", "product", "data", "devops"]) for (const j of (await getJson(`https://remotive.com/api/remote-jobs?category=${c}`, { gapMs: 3000 }))?.jobs ?? [])
+    for (const j of (await getJson("https://remotive.com/api/remote-jobs", { gapMs: 3000 }))?.jobs ?? [])
       out.push({ id: String(j.id), title: j.title, company: j.company_name, url: j.url, locs: [`Remote ${j.candidate_required_location ?? ""}`], description: stripHtml(j.description),
         ...precisionOf(j.publication_date ? j.publication_date + "Z" : null), postedText: null, via: "Remotive" });
     return out;
@@ -399,8 +406,8 @@ const FEEDS: Record<string, { name: string; read: () => Promise<RawJob[]> }> = {
     return out;
   } },
   jobicy: { name: "Jobicy", async read() {
-    const d = await getJson("https://jobicy.com/api/v2/remote-jobs?count=100&geo=usa", { gapMs: 3000 });
-    return (d?.jobs ?? []).map((j: any) => ({ id: String(j.id), title: stripHtml(j.jobTitle), company: j.companyName, url: j.url, locs: [`Remote ${j.jobGeo ?? "USA"}`],
+    const d = await getJson("https://jobicy.com/api/v2/remote-jobs?count=100", { gapMs: 3000 });
+    return (d?.jobs ?? []).map((j: any) => ({ id: String(j.id), title: stripHtml(j.jobTitle), company: j.companyName, url: j.url, locs: [`Remote ${j.jobGeo ?? ""}`],
       description: `${j.jobLevel ?? ""} ${stripHtml(j.jobDescription ?? j.jobExcerpt)}`, ...precisionOf(j.pubDate ? j.pubDate.replace(" ", "T") + "Z" : null), postedText: null, via: "Jobicy" }));
   } },
 };
@@ -410,7 +417,7 @@ async function feed(s: Source, ctx: PollContext): Promise<PollResult> {
   const path = `${ctx.cacheDir}/feed-${s.token}.json`;
   const cache: { at: string; jobs: RawJob[] } | null = existsSync(path) ? JSON.parse(await readFile(path, "utf8")) : null;
   if (cache && Date.now() - Date.parse(cache.at) < FEED_MIN_MS) return { name: f.name, total: cache.jobs.length, jobs: cache.jobs, note: "read less than 6 hours ago (feed terms)" };
-  const jobs = (await f.read()).filter(j => relevantTitle(j.title ?? "") && relevantPlace(j.locs));
+  const jobs = await f.read();
   if (jobs.length || !cache) await writeFile(path, JSON.stringify({ at: new Date().toISOString(), jobs }));
   return { name: f.name, total: jobs.length, jobs: jobs.length ? jobs : cache?.jobs ?? [] };
 }
@@ -418,4 +425,5 @@ async function feed(s: Source, ctx: PollContext): Promise<PollResult> {
 export const ADAPTERS: Record<Source["kind"], (s: Source, ctx: PollContext) => Promise<PollResult>> = {
   greenhouse, lever, ashby, workday, oracle, sitemap, vcboard: sitemap,
   smartrecruiters, workable, bamboohr, paylocity, recruitee, rippling, jobvite, amazon, yc, feed,
+  hh: (_,ctx)=>russianJobs("hh",ctx), trudvsem: (_,ctx)=>russianJobs("trudvsem",ctx),
 };

@@ -2,6 +2,9 @@
 import { randomUUID } from "node:crypto";
 import { ADAPTERS, setWantedTitles, type RawJob } from "./adapters.ts";
 import { BlockedError } from "./http.ts";
+import type { HhAuth } from "./russia.ts";
+import { boardEmployer } from "./boards.ts";
+import { isRemote, placeMatches } from "./places.ts";
 import { location, namesNonUS, role } from "./classify.ts";
 import { extractKeywords, suggestions } from "./keywords.ts";
 import { matchStart } from "./start-window.ts";
@@ -11,7 +14,7 @@ import type { Store } from "./store.ts";
 import type { Employer, Job, Report, ReportJob, Run, Search, Settings, Source, SourceState } from "./types.ts";
 
 /** Title test for wordings of the current searches (set at the start of each run). */
-let wanted: (title: string) => boolean = () => false;
+let accept: (j:Job)=>boolean = () => false;
 
 const CONCURRENCY = 6;
 const BLOCK_HOURS = 6;
@@ -20,10 +23,23 @@ const sourceKey = (s: Source) => `${s.kind}:${s.token}`;
 
 export interface PlannedSource { employer: Employer; source: Source; key: string; state: SourceState | undefined }
 
-export async function plan(store: Store, settings: Settings): Promise<PlannedSource[]> {
+export async function plan(store: Store, settings: Settings, searches?:Search[]): Promise<PlannedSource[]> {
   const tiers = new Set(settings.tiers);
   const states = await store.sourceStates();
   const out: PlannedSource[] = [];
+  const active=searches??(await store.searches()).filter(s=>s.enabled);
+  for(const kind of ["hh","trudvsem"] as const) {
+    if(!active.some(s=>s.market===kind||s.market==="both")) continue;
+    const source={kind,token:"ru"}, key=sourceKey(source);
+    const employer:Employer={id:key,name:kind==="hh"?"hh.ru":"Работа России",domain:"",tier:"A",score:0,
+      dfwEmployees:null,techHub:null,why:[],sources:[source]};
+    out.push({employer,source,key,state:states.get(key)});
+  }
+  if(active.length && active.every(s=>s.market && s.market!=="boards")) return out;
+  for (const employer of (settings.boardUrls??[]).map(boardEmployer)) {
+    const source=employer.sources[0]!, key=sourceKey(source);
+    out.push({employer,source,key,state:states.get(key)});
+  }
   for (const e of await store.listEmployers()) {
     if (!tiers.has(e.tier)) continue;
     for (const s of e.sources) { const key = sourceKey(s); out.push({ employer: e, source: s, key, state: states.get(key) }); }
@@ -49,17 +65,12 @@ export function estimate(planned: PlannedSource[], budgetMinutes: number): { min
 function toJob(raw: RawJob, p: PlannedSource, company: string, prev: Job | undefined, at: string, baseline: boolean): Job | null {
   const loc = location(raw.locs);
   if (!loc.dfw && namesNonUS(raw.title ?? "")) loc.remoteUS = false; // "Python Developer (Chile)", "Backend Engineer, Berlin"
-  if (!loc.dfw && !loc.remoteUS) return null;
   const description = raw.description ?? prev?.description ?? "";
-  if (loc.remoteUS && /\b(?:excluding Texas|except Texas|Texas residents (?:are )?(?:ineligible|excluded)|cannot (?:reside|work) in Texas)\b/i.test(loc.raw + " " + description)) return null;
   const r = role(raw.title ?? "", description);
-  // Titles outside the built-in tech list are kept when one of the user's searches asks for them by wording.
-  if (!r.family && wanted(raw.title ?? "")) r.family = "tech";
-  if (!r.family) return null;
-  return {
+  const job:Job = {
     key: `${p.key}:${raw.id}`, sourceKey: p.key, employerId: p.employer.id, company: raw.company?.trim() || company, title: raw.title.trim(), url: raw.url,
     location: loc.raw, dfw: loc.dfw, city: loc.city, county: loc.county, remoteUS: loc.remoteUS,
-    family: r.family, level: r.level, minYears: r.minYears, citizenOrClearance: r.citizenOrClearance, description: description.slice(0, 20000),
+    family: r.family ?? "other", level: r.level, minYears: r.minYears, citizenOrClearance: r.citizenOrClearance, description: description.slice(0, 20000),
     postedAt: raw.postedAt ?? prev?.postedAt ?? null, postedPrecision: raw.postedAt ? raw.postedPrecision : prev?.postedPrecision ?? "unknown",
     postedText: raw.postedText, firstSeenAt: prev?.firstSeenAt ?? at, lastSeenAt: at, baseline: prev?.baseline ?? baseline,
     keywords: description ? extractKeywords(description) : prev?.keywords ?? [],
@@ -67,17 +78,18 @@ function toJob(raw: RawJob, p: PlannedSource, company: string, prev: Job | undef
     startup: p.employer.startup || ["yc", "vcboard"].includes(p.source.kind),
     previousCheckAt: prev ? prev.previousCheckAt : p.state?.lastOkAt ?? null,
   };
+  return accept(job) ? job : null;
 }
 
 export type RunEvents = (e: { type: string; [k: string]: unknown }) => void;
 type Coverage = Report["coverage"];
 
 export async function runMonitor(store: Store, opts: {
-  trigger: Run["trigger"]; searches: Search[]; cacheDir: string; emit: RunEvents;
+  hh?: HhAuth; trigger: Run["trigger"]; searches: Search[]; cacheDir: string; emit: RunEvents;
   initial?: { since: number; through: number; timezone: string };
 }): Promise<Run> {
   const settings = await store.getSettings();
-  const planned = (await plan(store, settings)).filter(p => !opts.initial ||
+  const planned = (await plan(store, settings, opts.searches)).filter(p => !opts.initial || p.source.kind==="hh" || p.source.kind==="trudvsem" ||
     !p.state?.lastOkAt || !["ok", "empty"].includes(p.state.status));
   const est = estimate(planned, settings.runBudgetMinutes);
   const run: Run = { id: randomUUID(), trigger: opts.trigger, searchIds: opts.searches.map(s => s.id), startedAt: new Date().toISOString(), finishedAt: null,
@@ -99,9 +111,14 @@ export async function runMonitor(store: Store, opts: {
   try {
 
     // Collect jobs worded the way any enabled search asks for, not only titles on the built-in tech list.
-    const its = (await store.searches()).filter(s => s.enabled || opts.searches.some(x => x.id === s.id)).map(s => interpretPrompt(s.prompt, s.expansion));
-    wanted = t => its.some(it => titleMatches(t, it, "tech") && !it.families.includes("tech"));
-    setWantedTitles(wanted);
+    const scopes=[...(await store.searches()).filter(s=>s.enabled && !opts.searches.some(x=>x.id===s.id)), ...opts.searches]
+      .map(s=>({location:s.location,it:interpretPrompt(s.prompt,s.expansion)}));
+    accept=j=>scopes.some(s=>placeMatches(j,s.location) && (titleMatches(j.title,s.it,j.family) || (!s.location.mode && j.family!=="other")));
+    setWantedTitles(
+      t=>{ const family=role(t).family; return scopes.some(s=>titleMatches(t,s.it,family??"other") || (!s.location.mode && !!family)); },
+      loc=>scopes.some(s=>s.location.mode ? placeMatches({...loc,location:loc.raw},{...s.location,mode:"any"}) : loc.dfw||loc.remoteUS),
+      scopes.some(s=>!!s.location.mode)
+    );
     await crawl(store, planned, opts.initial ? Infinity : Date.now() + settings.runBudgetMinutes * 60000, run, coverage, opts, !!opts.initial);
     await check();
     const at = new Date().toISOString();
@@ -116,7 +133,7 @@ export async function runMonitor(store: Store, opts: {
   return run;
 }
 
-async function crawl(store: Store, planned: PlannedSource[], deadline: number, run: Run, coverage: Coverage, opts: { cacheDir: string; emit: RunEvents }, initial: boolean) {
+async function crawl(store: Store, planned: PlannedSource[], deadline: number, run: Run, coverage: Coverage, opts: { cacheDir: string; emit: RunEvents; searches:Search[]; hh?:HhAuth }, initial: boolean) {
   const stored = await store.jobs();
   const knownBySource = new Map<string, Set<string>>();
   for (const j of stored.values()) {
@@ -134,7 +151,7 @@ async function crawl(store: Store, planned: PlannedSource[], deadline: number, r
       if (Date.now() > deadline) { coverage.sourcesDeferred++; continue; }
       const t0 = Date.now(), at = new Date().toISOString(), baseline = !st.lastOkAt;
       try {
-        const res = await ADAPTERS[p.source.kind](p.source, { known: knownBySource.get(p.key) ?? new Set(), cacheDir: opts.cacheDir, deadline, initial });
+        const res = await ADAPTERS[p.source.kind](p.source, { searches:opts.searches, hh:p.source.kind==="hh"?opts.hh:undefined, known: knownBySource.get(p.key) ?? new Set(), cacheDir: opts.cacheDir, deadline, initial });
         // Startups known only from their board carry the board token as name ("openai"): prefer the board's own name.
         const tokenName = !p.employer.domain && p.employer.name.toLowerCase() === p.source.token.toLowerCase();
         const company = (tokenName && res.name) || p.employer.name || res.name || p.employer.domain;
@@ -176,7 +193,7 @@ export function freshMatches(jobs: Iterable<Job>, s: Search | (Omit<Search, "id"
       ? Math.max(Date.parse(s.createdAt) - windowMs, Date.parse(j.previousCheckAt)) : last;
     const floor = since ?? Math.min(now - windowMs, last, previous);
     if (since === null && j.postedPrecision === "date" && j.postedAt && windowMs >= 864e5) {
-      const day = (time: number) => new Date(time).toLocaleDateString("en-CA", {timeZone:"America/Chicago"});
+      const day = (time: number) => new Date(time).toLocaleDateString("en-CA", {timeZone:/^(hh|trudvsem):/.test(j.sourceKey)?"Europe/Moscow":"America/Chicago"});
       if (j.postedAt > day(floor) && j.postedAt <= day(now)) out.push({ job:j, freshness:"posted-since-date" });
       continue;
     }
@@ -194,7 +211,7 @@ export function freshMatches(jobs: Iterable<Job>, s: Search | (Omit<Search, "id"
 
 export function toReportJob(j: Job, freshness: ReportJob["freshness"], resumeSkills: string[]): ReportJob {
   const have = new Set(resumeSkills.map(s => s.toLowerCase()));
-  return { key: j.key, company: j.company, title: j.title, url: j.url, location: j.dfw ? `${j.city ?? "DFW"}, TX` : "Remote (US)", family: j.family, level: j.level,
+  return { key: j.key, company: j.company, title: j.title, url: j.url, location: j.location || (j.dfw ? `${j.city ?? "DFW"}, TX` : j.remoteUS ? "Remote (US)" : "Location unspecified"), family: j.family, level: j.level,
     postedAt: j.postedAt, postedPrecision: j.postedPrecision, postedText: j.postedText, firstSeenAt: j.firstSeenAt, freshness, keywords: j.keywords,
     missingKeywords: j.keywords.filter(k => !have.has(k.toLowerCase())), citizenOrClearance: j.citizenOrClearance, via: j.via ?? null, startup:j.startup };
 }
@@ -202,7 +219,7 @@ export function toReportJob(j: Job, freshness: ReportJob["freshness"], resumeSki
 /** The same posting found on the employer's own board and on an aggregator: keep the first one (own boards sort first). */
 type Listing = { company: string; title: string; location: string; key?: string; via?: string | null; url?: string };
 export function dedupe<T extends Listing>(jobs: T[], previous: Listing[] = []): T[] {
-  const norm = (x: string) => x.toLowerCase().replace(/\b(inc|llc|corp|corporation|ltd)\b\.?/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const norm = (x: string) => x.toLowerCase().replace(/\b(inc|llc|corp|corporation|ltd)\b\.?/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
   const signature = (j: Listing) => [j.company, j.title, j.location].map(norm).join("|");
   const urls = new Set(previous.map(j => j.url).filter(Boolean));
   const seen = new Set(previous.map(signature));
@@ -229,7 +246,7 @@ async function evaluateSearch(store: Store, s: Search, run: Run, coverage: Cover
     const timestamp = Date.parse(j.postedAt);
     return j.postedPrecision === "exact" && timestamp >= initial.since && timestamp <= initial.through;
   }).map(job => ({job, freshness: "posted-since-date" as const})) : freshMatches(inventory, s);
-  const priority = (j: ReportJob) => Number(j.location === "Remote (US)") * 2 + Number(!!j.startup);
+  const priority = (j: ReportJob) => Number(isRemote(j.location)) * 2 + Number(!!j.startup);
   const start=interpretPrompt(s.prompt,s.expansion).start;
   const picked = dedupe(matches.filter(m => !reported.has(m.job.key)).map(m => {
     const result = toReportJob(m.job, m.freshness, skills);
@@ -239,10 +256,10 @@ async function evaluateSearch(store: Store, s: Search, run: Run, coverage: Cover
     .sort((a, b) => Number(!!a.via) - Number(!!b.via) || String(b.postedAt ?? b.firstSeenAt).localeCompare(String(a.postedAt ?? a.firstSeenAt))), previous)
     .sort((a, b) => priority(a) - priority(b) || String(b.postedAt ?? b.firstSeenAt).localeCompare(String(a.postedAt ?? a.firstSeenAt)));
   if (!picked.length && !allowEmpty) return null;
-  const dfw = picked.filter(j => j.location !== "Remote (US)").length;
+  const remote = picked.filter(j => isRemote(j.location)).length;
   const top = [...new Set(picked.map(j => j.company))].slice(0, 3).join(", ");
-  const summary = picked.length
-    ? `${picked.length} new job${picked.length > 1 ? "s" : ""} for “${s.name}” (${dfw} DFW, ${picked.length - dfw} remote US)${top ? ` at ${top}${picked.length > 3 ? " and others" : ""}` : ""}.`
+  const summary = s.market && s.market!=="boards" ? `«${s.name}» · Новых вакансий — ${picked.length}, удалённых — ${remote}. Проверено источников — ${coverage.sourcesPolled}/${coverage.sourcesPlanned}.` : picked.length
+    ? `${picked.length} new job${picked.length > 1 ? "s" : ""} for “${s.name}” (${remote} remote)${top ? ` at ${top}${picked.length > 3 ? " and others" : ""}` : ""}.`
     : `No new jobs for “${s.name}”. ${coverage.sourcesPolled}/${coverage.sourcesPlanned} sources checked.`;
   const { id, name, enabled, createdAt, updatedAt, lastRunAt, ...spec } = s;
   const report: Report = { id: randomUUID(), searchId: s.id, searchName: s.name, spec, runId: run.id, createdAt: new Date().toISOString(), summary, jobs: picked,
